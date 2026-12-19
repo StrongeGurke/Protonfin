@@ -10,6 +10,7 @@ permissions:
 jobs:
   build:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     strategy:
       matrix:
         include:
@@ -18,8 +19,8 @@ jobs:
           - abi: "12"
             dotnet: "10.0.x"
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-dotnet@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-dotnet@v6
         with:
           dotnet-version: ${{ matrix.dotnet }}
       - name: Read version
@@ -29,7 +30,7 @@ jobs:
         run: dotnet publish src/Jellyfin.Plugin.Protonfin -c Release -p:JellyfinAbi=${{ matrix.abi }} -p:PluginBaseVersion=${{ steps.version.outputs.value }} -o publish
       - name: Package
         run: python3 tools/package.py build --abi "${{ matrix.abi }}" --publish-dir publish --version "${{ steps.version.outputs.value }}" --out dist --changelog "Release ${{ steps.version.outputs.value }}"
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: dist-${{ matrix.abi }}
           path: dist/*
@@ -37,11 +38,12 @@ jobs:
   release:
     needs: build
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           ref: main
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           path: dist
           pattern: dist-*

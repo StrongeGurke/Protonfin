@@ -1,5 +1,10 @@
 # Protonfin
 
+[![Build](https://github.com/StrongeGurke/Protonfin/actions/workflows/build.yml/badge.svg?branch=main)](https://github.com/StrongeGurke/Protonfin/actions/workflows/build.yml)
+[![License: GPL v3](https://img.shields.io/badge/license-GPL--3.0-blue.svg)](LICENSE)
+![Status: beta](https://img.shields.io/badge/status-beta-orange.svg)
+![Jellyfin 12.x and 10.11.x](https://img.shields.io/badge/Jellyfin-12.x%20%7C%2010.11.x-00a4dc.svg)
+
 > **Beta software.** Protonfin is in an early beta. Expect rough edges, back up anything that matters, and please report problems in the issue tracker.
 
 Protonfin is a Jellyfin plugin that mirrors the Proton Drive folders you choose onto your Jellyfin server, so Jellyfin can index and stream them like any other library. It uses the official Proton Drive CLI for all communication with Proton.
@@ -115,12 +120,12 @@ Changing the extension list affects deletion: if you remove an extension and del
 ## Security and privacy
 
 - Protonfin has no telemetry and sends no data anywhere except through the official Proton Drive CLI to Proton.
-- The plugin API endpoints require a Jellyfin administrator.
+- The plugin API endpoints and settings page require a Jellyfin administrator. The path of the CLI executable and the extra environment variables are run on the server with the permissions of the Jellyfin process, so only trust administrators with this plugin.
 - Folder names coming from Proton Drive are sanitised and files can never be written outside the mirror folder.
 - Mirrored files are decrypted on disk. Use disk encryption and proper permissions if that matters to you.
 - The sign-in link shown on the plugin page is sensitive. Only open it yourself and never share it.
 
-To report a vulnerability, see [SECURITY.md](SECURITY.md).
+To report a vulnerability, see [SECURITY.md](SECURITY.md). For general help, see [SUPPORT.md](SUPPORT.md).
 
 ## Fair use of Proton's services
 

@@ -10,6 +10,10 @@ Include the affected version, your Jellyfin and Proton Drive CLI versions, steps
 
 You can expect an acknowledgement as soon as the maintainers are able, and a fix or mitigation for confirmed issues in a new release.
 
+## Trust model
+
+Only Jellyfin administrators can configure Protonfin. The configured CLI path and environment variables are executed with the permissions of the Jellyfin process, so reports that require administrator access to change these settings are not considered vulnerabilities.
+
 ## Scope
 
 In scope: the plugin code in this repository, including path handling, the admin API, and how the Proton Drive CLI is invoked.

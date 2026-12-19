@@ -2,6 +2,10 @@
 
 All notable changes to this project are documented here.
 
+## [Unreleased]
+
+- Repository hardening: grouped Dependabot updates, workflow timeouts and concurrency, manifest validation, support and ownership files.
+
 ## [0.1.0] - Beta
 
 - First public beta release.
