@@ -29,7 +29,7 @@ jobs:
         run: dotnet publish src/Jellyfin.Plugin.Protonfin -c Release -p:JellyfinAbi=${{ matrix.abi }} -p:PluginBaseVersion=${{ steps.version.outputs.value }} -o publish
       - name: Package
         run: python3 tools/package.py build --abi "${{ matrix.abi }}" --publish-dir publish --version "${{ steps.version.outputs.value }}" --out dist --changelog "Release ${{ steps.version.outputs.value }}"
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: dist-${{ matrix.abi }}
           path: dist/*
