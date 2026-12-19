@@ -13,11 +13,13 @@ public class ProtonfinController : ControllerBase
 {
     private readonly SyncCoordinator _coordinator;
     private readonly LoginSession _login;
+    private readonly MountManager _mount;
 
-    public ProtonfinController(SyncCoordinator coordinator, LoginSession login)
+    public ProtonfinController(SyncCoordinator coordinator, LoginSession login, MountManager mount)
     {
         _coordinator = coordinator;
         _login = login;
+        _mount = mount;
     }
 
     [HttpGet("Status")]
@@ -31,10 +33,20 @@ public class ProtonfinController : ControllerBase
 
         var login = _login.Snapshot();
         var report = _coordinator.LastReport;
+        var mount = _mount.Snapshot();
         return Ok(new
         {
             defaultMirrorRoot = plugin.DefaultMirrorRoot,
             mirrorRoot = plugin.GetMirrorRoot(),
+            defaultMountPoint = plugin.DefaultMountPoint,
+            defaultCacheDirectory = plugin.DefaultCacheDirectory,
+            mount = new
+            {
+                state = mount.State,
+                message = mount.Message,
+                mountPoint = mount.MountPoint ?? plugin.GetMountPoint(),
+                log = mount.Log,
+            },
             running = _coordinator.IsRunning,
             progress = _coordinator.Progress,
             login = new { state = login.State, url = login.Url, message = login.Message },
@@ -188,5 +200,98 @@ public class ProtonfinController : ControllerBase
     {
         _coordinator.Cancel();
         return Ok(new { message = "Cancellation requested." });
+    }
+
+    [HttpPost("Rclone/Check")]
+    public async Task<ActionResult<object>> CheckRclone(CancellationToken cancellationToken)
+    {
+        var plugin = Plugin.Instance;
+        if (plugin is null)
+        {
+            return StatusCode(503, new { message = "Protonfin is not initialised." });
+        }
+
+        var client = new RcloneClient(plugin.Configuration);
+        var fuse = MountProbe.FuseAvailable();
+        try
+        {
+            var version = await client.GetVersionAsync(cancellationToken).ConfigureAwait(false);
+            if (version is null)
+            {
+                return Ok(new { found = true, version = (string?)null, fuse, remotes = Array.Empty<string>(), message = "rclone started but did not report a version." });
+            }
+
+            var remotes = await client.ListRemotesAsync(cancellationToken).ConfigureAwait(false);
+            var message = fuse
+                ? "rclone is available."
+                : "rclone is available, but FUSE was not found. Mounting needs /dev/fuse and fusermount3 (see the README for Docker).";
+            return Ok(new { found = true, version, fuse, remotes, message });
+        }
+        catch (CliNotFoundException ex)
+        {
+            return Ok(new { found = false, version = (string?)null, fuse, remotes = Array.Empty<string>(), message = ex.Message });
+        }
+        catch (TimeoutException ex)
+        {
+            return Ok(new { found = true, version = (string?)null, fuse, remotes = Array.Empty<string>(), message = ex.Message });
+        }
+    }
+
+    [HttpPost("Rclone/Test")]
+    public async Task<ActionResult<object>> TestRemote(CancellationToken cancellationToken)
+    {
+        var plugin = Plugin.Instance;
+        if (plugin is null)
+        {
+            return StatusCode(503, new { message = "Protonfin is not initialised." });
+        }
+
+        var remote = plugin.Configuration.RcloneRemote;
+        if (!MountArguments.IsValidRemote(remote))
+        {
+            return Ok(new { ok = false, entries = Array.Empty<object>(), message = "Save a valid rclone remote first, for example proton:Media." });
+        }
+
+        try
+        {
+            var items = await new RcloneClient(plugin.Configuration).ListAsync(remote, cancellationToken).ConfigureAwait(false);
+            var entries = items
+                .OrderByDescending(i => i.IsDirectory)
+                .ThenBy(i => i.Name, StringComparer.OrdinalIgnoreCase)
+                .Take(100)
+                .Select(i => new { name = i.Name, isFolder = i.IsDirectory })
+                .ToList();
+            return Ok(new { ok = true, entries, total = items.Count, message = $"Connected. {items.Count} entries at the top level." });
+        }
+        catch (CliNotFoundException ex)
+        {
+            return Ok(new { ok = false, entries = Array.Empty<object>(), message = ex.Message });
+        }
+        catch (Exception ex) when (ex is InvalidOperationException || ex is TimeoutException)
+        {
+            return Ok(new { ok = false, entries = Array.Empty<object>(), message = ex.Message });
+        }
+    }
+
+    [HttpPost("Mount/Start")]
+    public async Task<ActionResult<object>> StartMount(CancellationToken cancellationToken)
+    {
+        var plugin = Plugin.Instance;
+        if (plugin is null)
+        {
+            return StatusCode(503, new { message = "Protonfin is not initialised." });
+        }
+
+        var result = await _mount
+            .StartAsync(plugin.Configuration, plugin.GetMountPoint(), plugin.GetCacheDirectory(), true, cancellationToken)
+            .ConfigureAwait(false);
+        return Ok(new { state = result.State, message = result.Message });
+    }
+
+    [HttpPost("Mount/Stop")]
+    public async Task<ActionResult<object>> StopMount(CancellationToken cancellationToken)
+    {
+        var result = await _mount.StopAsync(true, cancellationToken).ConfigureAwait(false);
+        return Ok(new { state = result.State, message = result.Message });
     }
 }

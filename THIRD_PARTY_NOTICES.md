@@ -6,8 +6,9 @@
 
 ## Used at runtime, not included
 
+- [rclone](https://rclone.org), licensed under the MIT license, used for Stream mode. Protonfin does not bundle, modify, or redistribute it. You install it yourself. Its Proton Drive backend is a community integration that is not supported by Proton.
 - The official [Proton Drive CLI](https://proton.me/support/drive-cli) published by Proton AG. Protonfin does not bundle, modify, or redistribute it. You install it yourself and use it under its own license and Proton's terms of service.
 
 ## Trademarks
 
-"Proton", "Proton Drive", and related names and logos are trademarks of Proton AG. "Jellyfin" and its logo belong to their respective owners. Protonfin is an independent project and is not affiliated with or endorsed by them. No logos or branding of Proton or Jellyfin are used in this project.
+"Proton", "Proton Drive", and related names and logos are trademarks of Proton AG. "Jellyfin", "rclone", and their logos belong to their respective owners. Protonfin is an independent project and is not affiliated with or endorsed by them. No logos or branding of Proton, rclone, or Jellyfin are used in this project.

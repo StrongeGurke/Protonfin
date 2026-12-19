@@ -11,10 +11,42 @@ public sealed class CliRunner
     private static readonly Regex EnvName = new("^[A-Za-z_][A-Za-z0-9_]*$", RegexOptions.Compiled);
 
     private readonly PluginConfiguration _config;
+    private readonly Func<PluginConfiguration, IEnumerable<string>, ProcessStartInfo> _factory;
 
     public CliRunner(PluginConfiguration config)
+        : this(config, CreateStartInfo)
+    {
+    }
+
+    public CliRunner(PluginConfiguration config, Func<PluginConfiguration, IEnumerable<string>, ProcessStartInfo> factory)
     {
         _config = config;
+        _factory = factory;
+    }
+
+    public static void ApplyEnvironment(ProcessStartInfo info, string? text)
+    {
+        foreach (var line in (text ?? string.Empty).Split('\n'))
+        {
+            var trimmed = line.Trim();
+            if (trimmed.Length == 0 || trimmed.StartsWith('#'))
+            {
+                continue;
+            }
+
+            var index = trimmed.IndexOf('=');
+            if (index <= 0)
+            {
+                continue;
+            }
+
+            var key = trimmed.Substring(0, index).Trim();
+            var value = trimmed.Substring(index + 1).Trim();
+            if (EnvName.IsMatch(key))
+            {
+                info.Environment[key] = value;
+            }
+        }
     }
 
     public static ProcessStartInfo CreateStartInfo(PluginConfiguration config, IEnumerable<string> arguments)
@@ -43,27 +75,7 @@ public sealed class CliRunner
             info.Environment["PROTON_DRIVE_CREDENTIALS_STORE"] = store;
         }
 
-        foreach (var line in (config.ExtraEnvironment ?? string.Empty).Split('\n'))
-        {
-            var trimmed = line.Trim();
-            if (trimmed.Length == 0 || trimmed.StartsWith('#'))
-            {
-                continue;
-            }
-
-            var index = trimmed.IndexOf('=');
-            if (index <= 0)
-            {
-                continue;
-            }
-
-            var key = trimmed.Substring(0, index).Trim();
-            var value = trimmed.Substring(index + 1).Trim();
-            if (EnvName.IsMatch(key))
-            {
-                info.Environment[key] = value;
-            }
-        }
+        ApplyEnvironment(info, config.ExtraEnvironment);
 
         return info;
     }
@@ -75,7 +87,7 @@ public sealed class CliRunner
         Func<long>? activityProbe = null,
         TimeSpan? stallTimeout = null)
     {
-        var info = CreateStartInfo(_config, arguments);
+        var info = _factory(_config, arguments);
         using var process = new Process { StartInfo = info };
 
         try

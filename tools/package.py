@@ -14,11 +14,11 @@ ABIS = {
     "10.11": {"target_abi": "10.11.0.0", "revision": 0},
     "12": {"target_abi": "12.0.0.0", "revision": 1},
 }
-OVERVIEW = "Beta: mirror Proton Drive folders into Jellyfin libraries."
+OVERVIEW = "Beta: use Proton Drive in Jellyfin by mirroring or streaming it."
 DESCRIPTION = (
-    "Beta. Protonfin mirrors the Proton Drive folders you choose onto your Jellyfin server "
-    "using the official Proton Drive CLI, so Jellyfin can index and stream them as a normal library. "
-    "Unofficial third-party plugin, not affiliated with or endorsed by Proton AG or the Jellyfin project."
+    "Beta. Protonfin brings Proton Drive into Jellyfin. Mirror mode downloads the folders you choose with the official "
+    "Proton Drive CLI. Stream mode mounts Proton Drive through rclone so Jellyfin plays directly from the cloud, with an "
+    "optional local cache. Unofficial third-party plugin, not affiliated with or endorsed by Proton AG, rclone, or the Jellyfin project."
 )
 
 

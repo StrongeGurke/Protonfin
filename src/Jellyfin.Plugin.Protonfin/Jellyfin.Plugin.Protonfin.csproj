@@ -2,7 +2,7 @@
 
   <PropertyGroup>
     <JellyfinAbi Condition="'$(JellyfinAbi)' == ''">12</JellyfinAbi>
-    <PluginBaseVersion Condition="'$(PluginBaseVersion)' == ''">0.1.0</PluginBaseVersion>
+    <PluginBaseVersion Condition="'$(PluginBaseVersion)' == ''">0.2.0</PluginBaseVersion>
   </PropertyGroup>
 
   <PropertyGroup Condition="'$(JellyfinAbi)' == '10.11'">
@@ -28,7 +28,7 @@
     <FileVersion>$(PluginBaseVersion).$(PluginRevision)</FileVersion>
     <Authors>Protonfin contributors</Authors>
     <Product>Protonfin</Product>
-    <Description>Beta Jellyfin plugin that mirrors selected Proton Drive folders into Jellyfin libraries using the official Proton Drive CLI.</Description>
+    <Description>Beta Jellyfin plugin that brings Proton Drive into Jellyfin by mirroring folders with the official Proton Drive CLI or streaming them through an rclone mount.</Description>
     <PackageLicenseExpression>GPL-3.0-only</PackageLicenseExpression>
     <RepositoryUrl>https://github.com/StrongeGurke/Protonfin</RepositoryUrl>
     <GenerateDocumentationFile>false</GenerateDocumentationFile>

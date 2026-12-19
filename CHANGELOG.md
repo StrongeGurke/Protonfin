@@ -2,8 +2,13 @@
 
 All notable changes to this project are documented here.
 
-## [Unreleased]
+## [0.2.0] - Beta
 
+- New Stream mode: mounts Proton Drive read only through rclone so Jellyfin can play directly from the cloud.
+- Cache options for Stream mode: full, minimal, or no cache, with size, age, read ahead, buffer, folder listing cache, and request rate limit.
+- Managed mount: automatic mount at startup, remount with backoff, cleanup of stale mounts, unmount on shutdown.
+- Plugin page: rclone check, remote test, mount controls, status and log.
+- Docker guide with an example image and compose file for both modes.
 - Repository hardening: grouped Dependabot updates, workflow timeouts and concurrency, manifest validation, support and ownership files.
 
 ## [0.1.0] - Beta

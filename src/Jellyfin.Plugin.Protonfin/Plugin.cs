@@ -25,9 +25,25 @@ public class Plugin : BasePlugin<PluginConfiguration>, IHasWebPages
 
     public override Guid Id => PluginId;
 
-    public override string Description => "Beta. Mirrors selected Proton Drive folders into Jellyfin libraries using the official Proton Drive CLI.";
+    public override string Description => "Beta. Brings Proton Drive into Jellyfin by mirroring folders with the official Proton Drive CLI or streaming them through an rclone mount.";
 
     public string DefaultMirrorRoot => Path.Combine(_applicationPaths.DataPath, "protonfin", "library");
+
+    public string DefaultMountPoint => Path.Combine(_applicationPaths.DataPath, "protonfin", "stream");
+
+    public string DefaultCacheDirectory => Path.Combine(_applicationPaths.DataPath, "protonfin", "cache");
+
+    public string GetMountPoint()
+    {
+        var configured = Configuration.MountPoint?.Trim();
+        return string.IsNullOrEmpty(configured) ? DefaultMountPoint : configured;
+    }
+
+    public string GetCacheDirectory()
+    {
+        var configured = Configuration.CacheDirectory?.Trim();
+        return string.IsNullOrEmpty(configured) ? DefaultCacheDirectory : configured;
+    }
 
     public string GetMirrorRoot()
     {

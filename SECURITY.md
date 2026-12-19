@@ -12,7 +12,7 @@ You can expect an acknowledgement as soon as the maintainers are able, and a fix
 
 ## Trust model
 
-Only Jellyfin administrators can configure Protonfin. The configured CLI path and environment variables are executed with the permissions of the Jellyfin process, so reports that require administrator access to change these settings are not considered vulnerabilities.
+Only Jellyfin administrators can configure Protonfin. The configured CLI and rclone paths, environment variables, and extra arguments are executed with the permissions of the Jellyfin process, so reports that require administrator access to change these settings are not considered vulnerabilities.
 
 ## Scope
 

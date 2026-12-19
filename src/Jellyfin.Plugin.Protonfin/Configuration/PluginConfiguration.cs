@@ -37,4 +37,36 @@ public class PluginConfiguration : BasePluginConfiguration
     public int StallTimeoutMinutes { get; set; } = 10;
 
     public int MaxMirrorSizeGb { get; set; }
+
+    public bool StreamEnabled { get; set; }
+
+    public string RclonePath { get; set; } = "rclone";
+
+    public string RcloneConfigPath { get; set; } = string.Empty;
+
+    public string RcloneRemote { get; set; } = string.Empty;
+
+    public string MountPoint { get; set; } = string.Empty;
+
+    public bool MountAutoStart { get; set; } = true;
+
+    public string CacheMode { get; set; } = "full";
+
+    public string CacheDirectory { get; set; } = string.Empty;
+
+    public int CacheMaxSizeGb { get; set; } = 20;
+
+    public int CacheMaxAgeHours { get; set; } = 24;
+
+    public int ReadAheadMb { get; set; } = 128;
+
+    public int BufferSizeMb { get; set; } = 32;
+
+    public int DirCacheMinutes { get; set; } = 30;
+
+    public int TransactionsPerSecond { get; set; } = 4;
+
+    public string RcloneEnvironment { get; set; } = string.Empty;
+
+    public string ExtraRcloneArguments { get; set; } = string.Empty;
 }

@@ -10,12 +10,13 @@
         <div class="content-primary">
             <h1>Protonfin <span style="font-size:0.5em;opacity:0.8;border:1px solid currentColor;border-radius:4px;padding:0 6px;vertical-align:middle;">BETA</span></h1>
             <div class="infoBanner" style="margin-bottom:1.5em;">
-                <p>Protonfin is an unofficial third-party plugin. It is not affiliated with, endorsed by, or supported by Proton AG or the Jellyfin project. It mirrors the Proton Drive folders you choose onto this server using the official Proton Drive CLI. Mirrored files are stored unencrypted on this server's disk. This plugin is in beta.</p>
+                <p>Protonfin is an unofficial third-party plugin. It is not affiliated with, endorsed by, or supported by Proton AG, rclone, or the Jellyfin project. This plugin is in beta.</p>
+                <p><strong>Mirror</strong> downloads the Proton Drive folders you choose onto this server with the official Proton Drive CLI. <strong>Stream</strong> mounts Proton Drive through rclone so Jellyfin can play files directly from the cloud, with an optional local cache. You can use either or both. Mirrored and cached files are stored unencrypted on this server's disk.</p>
             </div>
 
             <form id="ProtonfinForm">
                 <div class="verticalSection">
-                    <h2 class="sectionTitle">1. Proton Drive CLI</h2>
+                    <h2 class="sectionTitle">Mirror: 1. Proton Drive CLI</h2>
                     <div class="inputContainer">
                         <input is="emby-input" type="text" id="cliPath" label="Path to the proton-drive executable" />
                         <div class="fieldDescription">Use the full path (for example /usr/local/bin/proton-drive) or just proton-drive if it is on the PATH of the Jellyfin process.</div>
@@ -42,7 +43,7 @@
                 </div>
 
                 <div class="verticalSection" style="margin-top:2em;">
-                    <h2 class="sectionTitle">2. Local mirror</h2>
+                    <h2 class="sectionTitle">Mirror: 2. Local mirror</h2>
                     <div class="inputContainer">
                         <input is="emby-input" type="text" id="mirrorRoot" label="Mirror folder on this server" />
                         <div class="fieldDescription" id="mirrorRootHint"></div>
@@ -62,7 +63,7 @@
                 </div>
 
                 <div class="verticalSection" style="margin-top:2em;">
-                    <h2 class="sectionTitle">3. Options</h2>
+                    <h2 class="sectionTitle">Mirror: 3. Options</h2>
                     <div class="inputContainer">
                         <input is="emby-input" type="text" id="fileExtensions" label="File extensions to mirror (comma separated, * for everything)" />
                     </div>
@@ -91,13 +92,92 @@
                     <p class="fieldDescription">The sync also runs on a schedule. Change it under Dashboard, Scheduled Tasks, Protonfin.</p>
                 </div>
 
+
+                <div class="verticalSection" style="margin-top:2em;">
+                    <h2 class="sectionTitle">Stream: play directly from Proton Drive (rclone)</h2>
+                    <div class="infoBanner">
+                        <p>This mode uses rclone's Proton Drive backend, which is an unofficial, community made integration that is not supported by Proton. Proton may rate limit or block it at any time. Use it at your own risk. You configure the rclone remote yourself with <code>rclone config</code>, Protonfin never sees your Proton credentials. Needs FUSE on this server (see the README for Docker).</p>
+                    </div>
+                    <div class="checkboxContainer checkboxContainer-withDescription">
+                        <label>
+                            <input is="emby-checkbox" type="checkbox" id="streamEnabled" />
+                            <span>Enable streaming</span>
+                        </label>
+                    </div>
+                    <div class="inputContainer">
+                        <input is="emby-input" type="text" id="rclonePath" label="Path to the rclone executable" />
+                    </div>
+                    <div class="inputContainer">
+                        <input is="emby-input" type="text" id="rcloneConfigPath" label="rclone config file (optional)" />
+                        <div class="fieldDescription">Leave empty to use rclone's default config of the user running Jellyfin.</div>
+                    </div>
+                    <div class="inputContainer">
+                        <input is="emby-input" type="text" id="rcloneRemote" label="rclone remote and folder to stream" />
+                        <div class="fieldDescription">For example proton: for the whole drive or proton:Media for one folder. The mounted folder then contains what is inside it.</div>
+                    </div>
+                    <div class="inputContainer">
+                        <input is="emby-input" type="text" id="mountPoint" label="Mount folder on this server" />
+                        <div class="fieldDescription" id="mountPointHint"></div>
+                    </div>
+                    <div class="checkboxContainer checkboxContainer-withDescription">
+                        <label>
+                            <input is="emby-checkbox" type="checkbox" id="mountAutoStart" />
+                            <span>Mount automatically when Jellyfin starts and remount if it stops</span>
+                        </label>
+                    </div>
+
+                    <h3>Cache</h3>
+                    <div class="selectContainer">
+                        <select is="emby-select" id="cacheMode" label="Cache mode">
+                            <option value="full">Full cache on disk (recommended: smooth seeking and fewer Proton requests)</option>
+                            <option value="minimal">Minimal (small cache for files that are open)</option>
+                            <option value="off">No cache (direct streaming, seeking may be slow)</option>
+                        </select>
+                    </div>
+                    <div class="inputContainer">
+                        <input is="emby-input" type="text" id="cacheDirectory" label="Cache folder (optional)" />
+                        <div class="fieldDescription" id="cacheDirectoryHint"></div>
+                    </div>
+                    <div class="inputContainer">
+                        <input is="emby-input" type="number" id="cacheMaxSizeGb" min="1" label="Maximum cache size (GB)" />
+                    </div>
+                    <div class="inputContainer">
+                        <input is="emby-input" type="number" id="cacheMaxAgeHours" min="1" label="Keep cached files for up to (hours)" />
+                    </div>
+                    <div class="inputContainer">
+                        <input is="emby-input" type="number" id="readAheadMb" min="0" label="Read ahead (MB)" />
+                    </div>
+                    <div class="inputContainer">
+                        <input is="emby-input" type="number" id="bufferSizeMb" min="0" label="Buffer per open file (MB)" />
+                    </div>
+                    <div class="inputContainer">
+                        <input is="emby-input" type="number" id="dirCacheMinutes" min="1" label="Keep folder listings cached for (minutes)" />
+                    </div>
+                    <div class="inputContainer">
+                        <input is="emby-input" type="number" id="transactionsPerSecond" min="0" label="Maximum Proton requests per second (0 means unlimited)" />
+                    </div>
+                    <div class="inputContainer">
+                        <textarea is="emby-textarea" id="rcloneEnvironment" label="Extra environment variables for rclone (one NAME=value per line)" rows="3"></textarea>
+                    </div>
+                    <div class="inputContainer">
+                        <textarea is="emby-textarea" id="extraRcloneArguments" label="Extra rclone arguments (advanced, one per line)" rows="3"></textarea>
+                    </div>
+                    <p class="fieldDescription">The mount is always read only. Protonfin never changes anything in your Proton Drive through rclone.</p>
+                    <p>
+                        <button is="emby-button" type="button" id="btnRcloneCheck" class="raised"><span>Check rclone</span></button>
+                        <button is="emby-button" type="button" id="btnRcloneTest" class="raised"><span>Test remote</span></button>
+                    </p>
+                    <div id="rcloneResult" class="fieldDescription"></div>
+                    <div id="rcloneEntries" class="fieldDescription"></div>
+                </div>
+
                 <div style="margin-top:2em;">
                     <button is="emby-button" type="submit" class="raised button-submit block"><span>Save</span></button>
                 </div>
             </form>
 
             <div class="verticalSection" style="margin-top:2em;">
-                <h2 class="sectionTitle">4. Sync</h2>
+                <h2 class="sectionTitle">Mirror: 4. Sync</h2>
                 <p>Save your settings first. The sync always uses the saved settings.</p>
                 <p>
                     <button is="emby-button" type="button" id="btnSync" class="raised"><span>Sync now</span></button>
@@ -106,6 +186,18 @@
                 </p>
                 <div id="syncSummary" class="fieldDescription"></div>
                 <pre id="syncLog" style="max-height:20em;overflow:auto;white-space:pre-wrap;font-size:0.85em;"></pre>
+            </div>
+
+            <div class="verticalSection" style="margin-top:2em;">
+                <h2 class="sectionTitle">Stream: mount</h2>
+                <p>Save your settings first. The mount always uses the saved settings.</p>
+                <p>
+                    <button is="emby-button" type="button" id="btnMount" class="raised"><span>Mount now</span></button>
+                    <button is="emby-button" type="button" id="btnUnmount" class="raised"><span>Unmount</span></button>
+                </p>
+                <div id="mountSummary" class="fieldDescription"></div>
+                <div id="mountLibraryHint" class="fieldDescription"></div>
+                <pre id="mountLog" style="max-height:15em;overflow:auto;white-space:pre-wrap;font-size:0.85em;"></pre>
             </div>
         </div>
     </div>
@@ -203,6 +295,22 @@
                     $('requestDelayMs').value = config.RequestDelayMs;
                     $('stallTimeoutMinutes').value = config.StallTimeoutMinutes;
                     $('maxMirrorSizeGb').value = config.MaxMirrorSizeGb;
+                    $('streamEnabled').checked = !!config.StreamEnabled;
+                    $('rclonePath').value = config.RclonePath || 'rclone';
+                    $('rcloneConfigPath').value = config.RcloneConfigPath || '';
+                    $('rcloneRemote').value = config.RcloneRemote || '';
+                    $('mountPoint').value = config.MountPoint || '';
+                    $('mountAutoStart').checked = config.MountAutoStart !== false;
+                    $('cacheMode').value = config.CacheMode || 'full';
+                    $('cacheDirectory').value = config.CacheDirectory || '';
+                    $('cacheMaxSizeGb').value = config.CacheMaxSizeGb;
+                    $('cacheMaxAgeHours').value = config.CacheMaxAgeHours;
+                    $('readAheadMb').value = config.ReadAheadMb;
+                    $('bufferSizeMb').value = config.BufferSizeMb;
+                    $('dirCacheMinutes').value = config.DirCacheMinutes;
+                    $('transactionsPerSecond').value = config.TransactionsPerSecond;
+                    $('rcloneEnvironment').value = config.RcloneEnvironment || '';
+                    $('extraRcloneArguments').value = config.ExtraRcloneArguments || '';
                     mappings = (config.Mappings || []).map(function (m) {
                         return { Name: m.Name, RemotePath: m.RemotePath, Enabled: m.Enabled !== false };
                     });
@@ -230,6 +338,22 @@
                     config.RequestDelayMs = number('requestDelayMs', 500);
                     config.StallTimeoutMinutes = number('stallTimeoutMinutes', 10);
                     config.MaxMirrorSizeGb = number('maxMirrorSizeGb', 0);
+                    config.StreamEnabled = $('streamEnabled').checked;
+                    config.RclonePath = $('rclonePath').value.trim() || 'rclone';
+                    config.RcloneConfigPath = $('rcloneConfigPath').value.trim();
+                    config.RcloneRemote = $('rcloneRemote').value.trim();
+                    config.MountPoint = $('mountPoint').value.trim();
+                    config.MountAutoStart = $('mountAutoStart').checked;
+                    config.CacheMode = $('cacheMode').value;
+                    config.CacheDirectory = $('cacheDirectory').value.trim();
+                    config.CacheMaxSizeGb = Math.max(1, number('cacheMaxSizeGb', 20));
+                    config.CacheMaxAgeHours = Math.max(1, number('cacheMaxAgeHours', 24));
+                    config.ReadAheadMb = number('readAheadMb', 128);
+                    config.BufferSizeMb = number('bufferSizeMb', 32);
+                    config.DirCacheMinutes = Math.max(1, number('dirCacheMinutes', 30));
+                    config.TransactionsPerSecond = number('transactionsPerSecond', 4);
+                    config.RcloneEnvironment = $('rcloneEnvironment').value;
+                    config.ExtraRcloneArguments = $('extraRcloneArguments').value;
                     config.Mappings = mappings
                         .filter(function (m) { return (m.Name || '').trim() || (m.RemotePath || '').trim(); })
                         .map(function (m) {
@@ -276,6 +400,18 @@
                 }
                 setText('syncSummary', summary);
                 setText('syncLog', (status.log || []).join('\n'));
+
+                $('mountPoint').placeholder = status.defaultMountPoint || '';
+                $('cacheDirectory').placeholder = status.defaultCacheDirectory || '';
+                setText('mountPointHint', 'Leave empty to use ' + (status.defaultMountPoint || 'the default folder') + '. Use a dedicated empty folder.');
+                setText('cacheDirectoryHint', 'Leave empty to use ' + (status.defaultCacheDirectory || 'the default folder') + '. Cached files are stored unencrypted.');
+                var mount = status.mount || {};
+                var mountLabels = { stopped: 'Not mounted', starting: 'Mounting...', mounted: 'Mounted', failed: 'Failed' };
+                setText('mountSummary', (mountLabels[mount.state] || '') + (mount.message ? ': ' + mount.message : ''));
+                setText('mountLibraryHint', mount.state === 'mounted' ? 'Add folders inside ' + mount.mountPoint + ' as Jellyfin libraries (Dashboard, Libraries).' : '');
+                setText('mountLog', (mount.log || []).join('\n'));
+                $('btnMount').disabled = mount.state === 'mounted' || mount.state === 'starting';
+                $('btnUnmount').disabled = mount.state === 'stopped';
 
                 var busy = !!status.running;
                 $('btnSync').disabled = busy;
@@ -391,6 +527,39 @@
                 renderMappings();
             });
             $('btnBrowse').addEventListener('click', function () { browse($('browsePath').value.trim() || '/'); });
+            $('btnRcloneCheck').addEventListener('click', function () {
+                setText('rcloneResult', 'Checking...');
+                api('POST', 'Protonfin/Rclone/Check').then(function (result) {
+                    var text = result.message || '';
+                    if (result.version) { text += ' rclone version: ' + result.version + '.'; }
+                    if (result.remotes && result.remotes.length) { text += ' Remotes found: ' + result.remotes.join(' ') ; }
+                    setText('rcloneResult', text);
+                }, function () {
+                    setText('rcloneResult', 'The check failed. See the Jellyfin log for details.');
+                });
+            });
+            $('btnRcloneTest').addEventListener('click', function () {
+                setText('rcloneResult', 'Testing the saved remote...');
+                var box = $('rcloneEntries');
+                box.textContent = '';
+                api('POST', 'Protonfin/Rclone/Test').then(function (result) {
+                    setText('rcloneResult', result.message || '');
+                    (result.entries || []).forEach(function (entry) {
+                        var line = document.createElement('div');
+                        line.textContent = entry.name + (entry.isFolder ? '/' : '');
+                        box.appendChild(line);
+                    });
+                }, function () {
+                    setText('rcloneResult', 'The test failed. See the Jellyfin log for details.');
+                });
+            });
+            $('btnMount').addEventListener('click', function () {
+                setText('mountSummary', 'Mounting...');
+                api('POST', 'Protonfin/Mount/Start').then(function () { refreshStatus(); startPolling(); });
+            });
+            $('btnUnmount').addEventListener('click', function () {
+                api('POST', 'Protonfin/Mount/Stop').then(refreshStatus);
+            });
             $('btnSync').addEventListener('click', function () { startSync(false); });
             $('btnDryRun').addEventListener('click', function () { startSync(true); });
             $('btnCancelSync').addEventListener('click', function () {
