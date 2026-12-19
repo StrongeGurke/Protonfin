@@ -1,0 +1,46 @@
+name: Bug report
+description: Report a problem with Protonfin
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Protonfin is in beta. Please check the troubleshooting section of the README first.
+        Do not paste passwords, session files, or sign-in links.
+  - type: input
+    id: protonfin
+    attributes:
+      label: Protonfin version
+    validations:
+      required: true
+  - type: input
+    id: jellyfin
+    attributes:
+      label: Jellyfin version
+      placeholder: "12.0.0 or 10.11.x"
+    validations:
+      required: true
+  - type: input
+    id: cli
+    attributes:
+      label: Proton Drive CLI version
+  - type: dropdown
+    id: install
+    attributes:
+      label: How do you run Jellyfin?
+      options: [Docker, Linux package, Windows, macOS, Other]
+    validations:
+      required: true
+  - type: textarea
+    id: description
+    attributes:
+      label: What happened?
+      description: Describe the problem and what you expected.
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Relevant log lines
+      description: From the Protonfin sync log on the plugin page or the Jellyfin log. Remove private paths and names if you want.
+      render: text

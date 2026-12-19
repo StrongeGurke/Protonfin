@@ -1,0 +1,10 @@
+bin/
+obj/
+publish/
+dist/
+.vs/
+.idea/
+*.user
+*.suo
+*.zip
+!manifest.json

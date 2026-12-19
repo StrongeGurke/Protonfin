@@ -1,0 +1,403 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <title>Protonfin</title>
+</head>
+<body>
+<div id="ProtonfinConfigPage" data-role="page" class="page type-interior pluginConfigurationPage" data-require="emby-input,emby-button,emby-select,emby-checkbox,emby-textarea">
+    <div data-role="content">
+        <div class="content-primary">
+            <h1>Protonfin <span style="font-size:0.5em;opacity:0.8;border:1px solid currentColor;border-radius:4px;padding:0 6px;vertical-align:middle;">BETA</span></h1>
+            <div class="infoBanner" style="margin-bottom:1.5em;">
+                <p>Protonfin is an unofficial third-party plugin. It is not affiliated with, endorsed by, or supported by Proton AG or the Jellyfin project. It mirrors the Proton Drive folders you choose onto this server using the official Proton Drive CLI. Mirrored files are stored unencrypted on this server's disk. This plugin is in beta.</p>
+            </div>
+
+            <form id="ProtonfinForm">
+                <div class="verticalSection">
+                    <h2 class="sectionTitle">1. Proton Drive CLI</h2>
+                    <div class="inputContainer">
+                        <input is="emby-input" type="text" id="cliPath" label="Path to the proton-drive executable" />
+                        <div class="fieldDescription">Use the full path (for example /usr/local/bin/proton-drive) or just proton-drive if it is on the PATH of the Jellyfin process.</div>
+                    </div>
+                    <div class="selectContainer">
+                        <select is="emby-select" id="credentialStore" label="Where the CLI keeps its sign-in session">
+                            <option value="keychain">System keychain (default)</option>
+                            <option value="pass">pass (GPG password store)</option>
+                            <option value="unsafe_file">Plain file (unencrypted, least secure)</option>
+                        </select>
+                        <div class="fieldDescription">Headless servers and containers usually have no system keychain. See the README for details.</div>
+                    </div>
+                    <div class="inputContainer">
+                        <textarea is="emby-textarea" id="extraEnvironment" label="Extra environment variables for the CLI (one NAME=value per line)" rows="3"></textarea>
+                    </div>
+                    <p>
+                        <button is="emby-button" type="button" id="btnCheck" class="raised"><span>Check CLI and sign-in</span></button>
+                        <button is="emby-button" type="button" id="btnLogin" class="raised"><span>Sign in with Proton</span></button>
+                        <button is="emby-button" type="button" id="btnLogout" class="raised"><span>Sign out</span></button>
+                    </p>
+                    <p class="fieldDescription">Signing in opens an official Proton page in your browser. Protonfin never sees or stores your Proton password. This is a third-party tool that is not officially supported by Proton.</p>
+                    <div id="checkResult" class="fieldDescription"></div>
+                    <div id="loginResult" class="fieldDescription"></div>
+                </div>
+
+                <div class="verticalSection" style="margin-top:2em;">
+                    <h2 class="sectionTitle">2. Local mirror</h2>
+                    <div class="inputContainer">
+                        <input is="emby-input" type="text" id="mirrorRoot" label="Mirror folder on this server" />
+                        <div class="fieldDescription" id="mirrorRootHint"></div>
+                    </div>
+                    <h3>Folders to mirror</h3>
+                    <p class="fieldDescription">Each entry downloads one Proton Drive folder into a sub folder of the mirror folder. Add that sub folder as a normal library in Jellyfin (Dashboard, Libraries).</p>
+                    <div id="mappings"></div>
+                    <p><button is="emby-button" type="button" id="btnAddMapping" class="raised"><span>Add folder</span></button></p>
+
+                    <h3>Browse Proton Drive</h3>
+                    <div class="inputContainer">
+                        <input is="emby-input" type="text" id="browsePath" label="Proton Drive path" value="/" />
+                    </div>
+                    <p><button is="emby-button" type="button" id="btnBrowse" class="raised"><span>List folder</span></button></p>
+                    <div id="browseMessage" class="fieldDescription"></div>
+                    <div id="browseResults"></div>
+                </div>
+
+                <div class="verticalSection" style="margin-top:2em;">
+                    <h2 class="sectionTitle">3. Options</h2>
+                    <div class="inputContainer">
+                        <input is="emby-input" type="text" id="fileExtensions" label="File extensions to mirror (comma separated, * for everything)" />
+                    </div>
+                    <div class="checkboxContainer checkboxContainer-withDescription">
+                        <label>
+                            <input is="emby-checkbox" type="checkbox" id="deleteRemovedFiles" />
+                            <span>Delete local files that were removed from Proton Drive</span>
+                        </label>
+                        <div class="fieldDescription checkboxFieldDescription">Only files downloaded by Protonfin are ever deleted.</div>
+                    </div>
+                    <div class="checkboxContainer checkboxContainer-withDescription">
+                        <label>
+                            <input is="emby-checkbox" type="checkbox" id="refreshLibraries" />
+                            <span>Scan Jellyfin libraries after a sync that changed files</span>
+                        </label>
+                    </div>
+                    <div class="inputContainer">
+                        <input is="emby-input" type="number" id="requestDelayMs" min="0" max="60000" label="Pause between Proton requests (milliseconds)" />
+                    </div>
+                    <div class="inputContainer">
+                        <input is="emby-input" type="number" id="stallTimeoutMinutes" min="0" max="1440" label="Stop a download after this many minutes without progress (0 disables)" />
+                    </div>
+                    <div class="inputContainer">
+                        <input is="emby-input" type="number" id="maxMirrorSizeGb" min="0" label="Maximum size of the mirror in GB (0 means unlimited)" />
+                    </div>
+                    <p class="fieldDescription">The sync also runs on a schedule. Change it under Dashboard, Scheduled Tasks, Protonfin.</p>
+                </div>
+
+                <div style="margin-top:2em;">
+                    <button is="emby-button" type="submit" class="raised button-submit block"><span>Save</span></button>
+                </div>
+            </form>
+
+            <div class="verticalSection" style="margin-top:2em;">
+                <h2 class="sectionTitle">4. Sync</h2>
+                <p>Save your settings first. The sync always uses the saved settings.</p>
+                <p>
+                    <button is="emby-button" type="button" id="btnSync" class="raised"><span>Sync now</span></button>
+                    <button is="emby-button" type="button" id="btnDryRun" class="raised"><span>Dry run</span></button>
+                    <button is="emby-button" type="button" id="btnCancelSync" class="raised"><span>Cancel</span></button>
+                </p>
+                <div id="syncSummary" class="fieldDescription"></div>
+                <pre id="syncLog" style="max-height:20em;overflow:auto;white-space:pre-wrap;font-size:0.85em;"></pre>
+            </div>
+        </div>
+    </div>
+
+    <script type="text/javascript">
+        (function () {
+            var pluginId = 'c0ad8f38-0b15-459c-a423-acf8763534ce';
+            var page = document.querySelector('#ProtonfinConfigPage');
+            var pollTimer = null;
+            var mappings = [];
+
+            function $(id) { return page.querySelector('#' + id); }
+
+            function api(type, path, body) {
+                var options = { type: type, url: ApiClient.getUrl(path), dataType: 'json' };
+                if (body !== undefined) {
+                    options.data = JSON.stringify(body);
+                    options.contentType = 'application/json';
+                }
+                return ApiClient.ajax(options);
+            }
+
+            function setText(id, text) { $(id).textContent = text || ''; }
+
+            function formatSize(bytes) {
+                if (bytes === null || bytes === undefined) { return ''; }
+                var units = ['B', 'KB', 'MB', 'GB', 'TB'];
+                var value = bytes;
+                var unit = 0;
+                while (value >= 1024 && unit < units.length - 1) { value = value / 1024; unit++; }
+                return value.toFixed(unit === 0 ? 0 : 1) + ' ' + units[unit];
+            }
+
+            function renderMappings() {
+                var container = $('mappings');
+                container.textContent = '';
+                if (mappings.length === 0) {
+                    var empty = document.createElement('p');
+                    empty.className = 'fieldDescription';
+                    empty.textContent = 'No folders added yet.';
+                    container.appendChild(empty);
+                    return;
+                }
+                mappings.forEach(function (mapping, index) {
+                    var row = document.createElement('div');
+                    row.style.cssText = 'display:flex;flex-wrap:wrap;gap:0.5em;align-items:center;margin-bottom:0.75em;';
+
+                    var enabled = document.createElement('input');
+                    enabled.type = 'checkbox';
+                    enabled.checked = mapping.Enabled !== false;
+                    enabled.title = 'Enabled';
+                    enabled.addEventListener('change', function () { mapping.Enabled = enabled.checked; });
+
+                    var name = document.createElement('input');
+                    name.type = 'text';
+                    name.placeholder = 'Local folder name (for example Movies)';
+                    name.value = mapping.Name || '';
+                    name.style.cssText = 'flex:1 1 12em;padding:0.5em;';
+                    name.addEventListener('input', function () { mapping.Name = name.value; });
+
+                    var remote = document.createElement('input');
+                    remote.type = 'text';
+                    remote.placeholder = 'Proton Drive path (for example /my-files/Media/Movies)';
+                    remote.value = mapping.RemotePath || '';
+                    remote.style.cssText = 'flex:2 1 18em;padding:0.5em;';
+                    remote.addEventListener('input', function () { mapping.RemotePath = remote.value; });
+
+                    var remove = document.createElement('button');
+                    remove.type = 'button';
+                    remove.textContent = 'Remove';
+                    remove.className = 'raised';
+                    remove.addEventListener('click', function () {
+                        mappings.splice(index, 1);
+                        renderMappings();
+                    });
+
+                    row.appendChild(enabled);
+                    row.appendChild(name);
+                    row.appendChild(remote);
+                    row.appendChild(remove);
+                    container.appendChild(row);
+                });
+            }
+
+            function loadConfig() {
+                Dashboard.showLoadingMsg();
+                return ApiClient.getPluginConfiguration(pluginId).then(function (config) {
+                    $('cliPath').value = config.CliPath || 'proton-drive';
+                    $('credentialStore').value = config.CredentialStore || 'keychain';
+                    $('extraEnvironment').value = config.ExtraEnvironment || '';
+                    $('mirrorRoot').value = config.MirrorRoot || '';
+                    $('fileExtensions').value = config.FileExtensions || '';
+                    $('deleteRemovedFiles').checked = !!config.DeleteRemovedFiles;
+                    $('refreshLibraries').checked = config.RefreshLibrariesAfterSync !== false;
+                    $('requestDelayMs').value = config.RequestDelayMs;
+                    $('stallTimeoutMinutes').value = config.StallTimeoutMinutes;
+                    $('maxMirrorSizeGb').value = config.MaxMirrorSizeGb;
+                    mappings = (config.Mappings || []).map(function (m) {
+                        return { Name: m.Name, RemotePath: m.RemotePath, Enabled: m.Enabled !== false };
+                    });
+                    renderMappings();
+                    Dashboard.hideLoadingMsg();
+                });
+            }
+
+            function number(id, fallback) {
+                var value = parseInt($(id).value, 10);
+                return isNaN(value) || value < 0 ? fallback : value;
+            }
+
+            function saveConfig(event) {
+                event.preventDefault();
+                Dashboard.showLoadingMsg();
+                ApiClient.getPluginConfiguration(pluginId).then(function (config) {
+                    config.CliPath = $('cliPath').value.trim() || 'proton-drive';
+                    config.CredentialStore = $('credentialStore').value;
+                    config.ExtraEnvironment = $('extraEnvironment').value;
+                    config.MirrorRoot = $('mirrorRoot').value.trim();
+                    config.FileExtensions = $('fileExtensions').value.trim();
+                    config.DeleteRemovedFiles = $('deleteRemovedFiles').checked;
+                    config.RefreshLibrariesAfterSync = $('refreshLibraries').checked;
+                    config.RequestDelayMs = number('requestDelayMs', 500);
+                    config.StallTimeoutMinutes = number('stallTimeoutMinutes', 10);
+                    config.MaxMirrorSizeGb = number('maxMirrorSizeGb', 0);
+                    config.Mappings = mappings
+                        .filter(function (m) { return (m.Name || '').trim() || (m.RemotePath || '').trim(); })
+                        .map(function (m) {
+                            return { Name: (m.Name || '').trim(), RemotePath: (m.RemotePath || '').trim(), Enabled: m.Enabled !== false };
+                        });
+                    return ApiClient.updatePluginConfiguration(pluginId, config);
+                }).then(function (result) {
+                    Dashboard.processPluginConfigurationUpdateResult(result);
+                    return loadConfig();
+                });
+                return false;
+            }
+
+            function renderStatus(status) {
+                $('mirrorRoot').placeholder = status.defaultMirrorRoot || '';
+                setText('mirrorRootHint', 'Leave empty to use ' + (status.defaultMirrorRoot || 'the default folder') + '. Add each sub folder as its own library, not the mirror folder itself.');
+
+                var login = status.login || {};
+                var loginBox = $('loginResult');
+                loginBox.textContent = '';
+                if (login.state === 'waiting' || login.state === 'failed' || login.state === 'succeeded') {
+                    var text = document.createElement('span');
+                    text.textContent = (login.message || '') + ' ';
+                    loginBox.appendChild(text);
+                    if (login.state === 'waiting' && login.url) {
+                        var link = document.createElement('a');
+                        link.href = login.url;
+                        link.target = '_blank';
+                        link.rel = 'noopener noreferrer';
+                        link.textContent = 'Open Proton sign-in';
+                        loginBox.appendChild(link);
+                    }
+                }
+
+                var summary = '';
+                if (status.running) {
+                    summary = 'Sync running (' + Math.round(status.progress || 0) + '%).';
+                } else if (status.lastReport) {
+                    var r = status.lastReport;
+                    summary = (r.dryRun ? 'Last dry run: ' : 'Last sync: ') + r.downloaded + ' to download or downloaded (' + formatSize(r.bytesDownloaded) + '), ' +
+                        r.skipped + ' unchanged, ' + r.deleted + ' deleted, ' + r.failed + ' failed' + (r.cancelled ? ', cancelled' : '') + '.';
+                    if (r.errors && r.errors.length) { summary += ' Errors: ' + r.errors.length + '.'; }
+                    if (r.warnings && r.warnings.length) { summary += ' Warnings: ' + r.warnings.length + '.'; }
+                }
+                setText('syncSummary', summary);
+                setText('syncLog', (status.log || []).join('\n'));
+
+                var busy = !!status.running;
+                $('btnSync').disabled = busy;
+                $('btnDryRun').disabled = busy;
+                $('btnCancelSync').disabled = !busy;
+                $('btnLogin').disabled = login.state === 'waiting';
+            }
+
+            function refreshStatus() {
+                return api('GET', 'Protonfin/Status').then(renderStatus);
+            }
+
+            function startPolling() {
+                if (pollTimer) { return; }
+                pollTimer = setInterval(function () {
+                    if (!document.body.contains(page)) {
+                        clearInterval(pollTimer);
+                        pollTimer = null;
+                        return;
+                    }
+                    refreshStatus();
+                }, 2000);
+            }
+
+            function check() {
+                setText('checkResult', 'Checking...');
+                api('POST', 'Protonfin/Check').then(function (result) {
+                    var text = result.message || '';
+                    if (result.cliVersion) { text += ' CLI version: ' + result.cliVersion + '.'; }
+                    setText('checkResult', text);
+                }, function () {
+                    setText('checkResult', 'The check failed. See the Jellyfin log for details.');
+                });
+            }
+
+            function browse(path) {
+                $('browsePath').value = path;
+                setText('browseMessage', 'Loading...');
+                var results = $('browseResults');
+                results.textContent = '';
+                api('GET', 'Protonfin/Browse?path=' + encodeURIComponent(path)).then(function (data) {
+                    setText('browseMessage', data.message || '');
+                    var currentPath = data.path || path;
+                    if (currentPath !== '/') {
+                        var up = document.createElement('div');
+                        var upLink = document.createElement('a');
+                        upLink.href = '#';
+                        upLink.textContent = '.. (up)';
+                        upLink.addEventListener('click', function (e) {
+                            e.preventDefault();
+                            var parent = currentPath.replace(/\/[^\/]*$/, '');
+                            browse(parent === '' ? '/' : parent);
+                        });
+                        up.appendChild(upLink);
+                        results.appendChild(up);
+                    }
+                    (data.entries || []).forEach(function (entry) {
+                        var line = document.createElement('div');
+                        line.style.margin = '0.25em 0';
+                        var childPath = (currentPath === '/' ? '' : currentPath) + '/' + entry.name;
+                        if (entry.isFolder) {
+                            var open = document.createElement('a');
+                            open.href = '#';
+                            open.textContent = entry.name + '/';
+                            open.addEventListener('click', function (e) {
+                                e.preventDefault();
+                                browse(childPath);
+                            });
+                            var add = document.createElement('a');
+                            add.href = '#';
+                            add.textContent = ' [mirror this folder]';
+                            add.addEventListener('click', function (e) {
+                                e.preventDefault();
+                                mappings.push({ Name: entry.name, RemotePath: childPath, Enabled: true });
+                                renderMappings();
+                            });
+                            line.appendChild(open);
+                            line.appendChild(add);
+                        } else {
+                            line.textContent = entry.name + (entry.size !== null && entry.size !== undefined ? ' (' + formatSize(entry.size) + ')' : '');
+                        }
+                        results.appendChild(line);
+                    });
+                }, function () {
+                    setText('browseMessage', 'Listing failed. See the Jellyfin log for details.');
+                });
+            }
+
+            function startSync(dryRun) {
+                api('POST', 'Protonfin/Sync?dryRun=' + (dryRun ? 'true' : 'false')).then(function () {
+                    refreshStatus();
+                    startPolling();
+                }, function () {
+                    Dashboard.alert('A sync is already running or could not be started.');
+                });
+            }
+
+            page.addEventListener('pageshow', function () {
+                loadConfig().then(refreshStatus);
+                startPolling();
+            });
+
+            $('ProtonfinForm').addEventListener('submit', saveConfig);
+            $('btnCheck').addEventListener('click', check);
+            $('btnLogin').addEventListener('click', function () {
+                api('POST', 'Protonfin/Login/Start').then(function () { refreshStatus(); startPolling(); });
+            });
+            $('btnLogout').addEventListener('click', function () {
+                api('POST', 'Protonfin/Logout').then(function (result) { setText('checkResult', result.message || ''); });
+            });
+            $('btnAddMapping').addEventListener('click', function () {
+                mappings.push({ Name: '', RemotePath: '', Enabled: true });
+                renderMappings();
+            });
+            $('btnBrowse').addEventListener('click', function () { browse($('browsePath').value.trim() || '/'); });
+            $('btnSync').addEventListener('click', function () { startSync(false); });
+            $('btnDryRun').addEventListener('click', function () { startSync(true); });
+            $('btnCancelSync').addEventListener('click', function () {
+                api('POST', 'Protonfin/Sync/Cancel').then(refreshStatus);
+            });
+        })();
+    </script>
+</div>
+</body>
+</html>

@@ -1,0 +1,51 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <JellyfinAbi Condition="'$(JellyfinAbi)' == ''">12</JellyfinAbi>
+    <PluginBaseVersion Condition="'$(PluginBaseVersion)' == ''">0.1.0</PluginBaseVersion>
+  </PropertyGroup>
+
+  <PropertyGroup Condition="'$(JellyfinAbi)' == '10.11'">
+    <TargetFramework>net9.0</TargetFramework>
+    <JellyfinPackageVersion>10.11.0</JellyfinPackageVersion>
+    <PluginRevision>0</PluginRevision>
+  </PropertyGroup>
+
+  <PropertyGroup Condition="'$(JellyfinAbi)' == '12'">
+    <TargetFramework>net10.0</TargetFramework>
+    <JellyfinPackageVersion>12.0.0</JellyfinPackageVersion>
+    <PluginRevision>1</PluginRevision>
+  </PropertyGroup>
+
+  <PropertyGroup>
+    <RootNamespace>Jellyfin.Plugin.Protonfin</RootNamespace>
+    <AssemblyName>Jellyfin.Plugin.Protonfin</AssemblyName>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <LangVersion>latest</LangVersion>
+    <Version>$(PluginBaseVersion).$(PluginRevision)</Version>
+    <AssemblyVersion>$(PluginBaseVersion).$(PluginRevision)</AssemblyVersion>
+    <FileVersion>$(PluginBaseVersion).$(PluginRevision)</FileVersion>
+    <Authors>Protonfin contributors</Authors>
+    <Product>Protonfin</Product>
+    <Description>Beta Jellyfin plugin that mirrors selected Proton Drive folders into Jellyfin libraries using the official Proton Drive CLI.</Description>
+    <PackageLicenseExpression>GPL-3.0-only</PackageLicenseExpression>
+    <RepositoryUrl>https://github.com/StrongeGurke/Protonfin</RepositoryUrl>
+    <GenerateDocumentationFile>false</GenerateDocumentationFile>
+    <DebugType>none</DebugType>
+    <IsPackable>false</IsPackable>
+    <CopyLocalLockFileAssemblies>false</CopyLocalLockFileAssemblies>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Jellyfin.Controller" Version="$(JellyfinPackageVersion)">
+      <PrivateAssets>all</PrivateAssets>
+      <ExcludeAssets>runtime</ExcludeAssets>
+    </PackageReference>
+  </ItemGroup>
+
+  <ItemGroup>
+    <EmbeddedResource Include="Configuration\configPage.html" />
+  </ItemGroup>
+
+</Project>
