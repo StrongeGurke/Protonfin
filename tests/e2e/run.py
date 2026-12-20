@@ -359,12 +359,24 @@ def main():
             cmd.append(env.image_tag)
             sh(cmd, check_rc=True)
             env.api = Api(f"http://127.0.0.1:{env.port}")
-            wait_for(lambda: env.api.request("GET", "/System/Info/Public", auth=False)[0] == 200, 180, 3, "Jellyfin to start")
-            info = env.api.json("GET", "/System/Info/Public", auth=False)
-            REPORT.info["jellyfin_version"] = info.get("Version")
+            def public_info():
+                status, _, payload = env.api.request("GET", "/System/Info/Public", auth=False)
+                if status != 200:
+                    return {}
+                try:
+                    return json.loads(payload) if payload else {}
+                except ValueError:
+                    return {}
+
+            def jellyfin_version():
+                info = public_info()
+                return info.get("Version") or info.get("version")
+
+            version = wait_for(jellyfin_version, 180, 3, "Jellyfin version")
+            REPORT.info["jellyfin_version"] = version
             wanted = "12." if args.abi == "12" else "10.11."
-            assert str(info.get("Version", "")).startswith(wanted), f"The image runs Jellyfin {info.get('Version')} but --abi {args.abi} was requested. Use --image to pick a matching image."
-            return f"Jellyfin {info.get('Version')} on 127.0.0.1:{env.port}"
+            assert str(version).startswith(wanted), f"The image runs Jellyfin {version} but --abi {args.abi} was requested. Use --image to pick a matching image."
+            return f"Jellyfin {version} on 127.0.0.1:{env.port}"
         if not check("Start isolated Jellyfin container", start_container):
             return finish(args, started_all)
 
