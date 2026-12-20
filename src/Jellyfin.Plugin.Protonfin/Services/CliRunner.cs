@@ -69,6 +69,8 @@ public sealed class CliRunner
             info.ArgumentList.Add(argument);
         }
 
+        ProcessEnvironment.Filter(info, config);
+
         var store = (config.CredentialStore ?? string.Empty).Trim();
         if (store == "pass" || store == "unsafe_file")
         {

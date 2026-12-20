@@ -1,3 +1,5 @@
+<p align="center"><img src="assets/icon.svg" alt="Protonfin icon" width="112"></p>
+
 # Protonfin
 
 [![Build](https://github.com/StrongeGurke/Protonfin/actions/workflows/build.yml/badge.svg?branch=main)](https://github.com/StrongeGurke/Protonfin/actions/workflows/build.yml)
@@ -17,10 +19,13 @@ Protonfin is a Jellyfin plugin that brings Proton Drive into Jellyfin. It offers
 ## Features
 
 - Everything is configured in the Jellyfin dashboard, no config files needed
-- **Mirror:** sign in with Proton from the plugin page (browser based, the plugin never sees your password), browse your Proton Drive and pick folders with one click, incremental sync, scheduled sync, dry run, extension filter, size limit, optional removal of deleted files with safety checks
+- **Mirror:** sign in with Proton from the plugin page (browser based, the plugin never sees your password), browse your Proton Drive and pick folders with one click, incremental sync, scheduled sync, optional sync after startup, dry run, extension filter, exclude patterns, minimum file size, size limit, retries, optional removal of deleted files with safety checks
 - **Stream:** managed read-only rclone mount, mounted automatically when Jellyfin starts, remounted if it stops, cleaned up on shutdown, stale mounts removed automatically
-- **Cache options:** full disk cache (recommended), minimal cache, or no cache, with size limit, age limit, read ahead, buffer and request rate limit
-- Test buttons for the CLI, rclone and your remote, plus live status and logs on the plugin page
+- **Cache options:** full disk cache (recommended), minimal cache, or no cache, with size limit, age limit, read ahead, buffer, folder listing cache, request rate limit, and a button to clear the cache
+- **Security:** administrator-only API, read-only mount that extra arguments cannot weaken, filtered environment for child processes, hidden links and secrets in logs, path sanitising, safe deletion rules
+- **Insight:** overview with live status, sync history, activity logs, test buttons for the CLI, rclone and your remote, one click diagnostics without secrets
+- **Design options:** tabbed or single page layout, light, dark, or Jellyfin theme, accent color, density, corner radius, optional help texts, size units, time format, log size, refresh interval
+- **Settings tools:** export and import your settings (without environment variables)
 - Works with Jellyfin 12.x and 10.11.x
 
 ## Which mode should I use?
@@ -148,11 +153,28 @@ The official Jellyfin image contains neither the Proton Drive CLI, nor rclone, n
 | File extensions | Comma separated list, or `*` for everything. |
 | Delete removed files | Removes local files that no longer exist in Proton Drive. Only files downloaded by Protonfin are ever deleted. |
 | Scan libraries after sync | Starts a Jellyfin library scan when a sync changed files. |
+| Exclude patterns | Wildcard rules for files and folders that should not be mirrored. |
+| Minimum file size | Skips files smaller than this, for example samples. |
+| Keep modification time | Sets the original modification time on downloaded files. |
+| Sync after startup | Runs a sync a few minutes after Jellyfin starts. |
 | Pause between requests | Milliseconds to wait between CLI calls. |
+| Retries | How often a failed download is retried. |
 | Stall timeout | Stops a download that makes no progress for this many minutes. |
 | Maximum mirror size | Stops downloading once the mirror reaches this size (GB). |
 
 Changing the extension list affects deletion: if you remove an extension and deletion is enabled, previously mirrored files with that extension are removed on the next sync.
+
+### Advanced
+
+| Option | Description |
+| --- | --- |
+| Environment for child processes | Filtered (default) passes only what the tools need and keeps other Jellyfin secrets out. |
+| Hide secrets in logs | Hides links, tokens, and passwords in logs and reports. |
+| Sync reports to keep | Length of the sync history. |
+
+### Appearance
+
+Theme, accent color, density, corner radius, layout (tabs or one long page), first tab, help texts, confirmations, size units, time format, refresh interval, and log size can be changed on the Appearance tab. Changes preview live and are saved with the other settings.
 
 ### Stream
 
@@ -168,7 +190,9 @@ Changing the extension list affects deletion: if you remove an extension and del
 | Read ahead and buffer | How much data rclone fetches ahead of playback. |
 | Folder listing cache | How long folder listings are remembered, which reduces requests to Proton. |
 | Requests per second | Upper limit for requests to Proton (0 means unlimited). |
-| Extra environment variables and arguments | Advanced rclone settings. The mount always stays read only. |
+| Allow other users, umask | Mount permissions. |
+| Automatic retries | How often a failed mount is retried before the plugin waits for you. |
+| Extra environment variables and arguments | Advanced rclone settings. The mount always stays read only, and arguments that would change that, enable remote control, or daemonize are ignored. |
 
 ## Security and privacy
 
@@ -234,6 +258,14 @@ Stream mode relies on rclone's Proton Drive backend. rclone documents it as beta
 **Plugin shows as not supported after a Jellyfin upgrade**: Jellyfin 12 needs the Jellyfin 12 build. Update Protonfin from the catalog.
 
 When asking for help, include the Protonfin, Jellyfin, and CLI or rclone versions and the log from the plugin page. Remove anything private first.
+
+## More documentation
+
+- [FAQ](docs/FAQ.md)
+- [Privacy](docs/PRIVACY.md)
+- [Architecture](docs/ARCHITECTURE.md)
+- [Docker setup](docs/DOCKER.md)
+- [Testing](docs/TESTING.md)
 
 ## Building from source
 

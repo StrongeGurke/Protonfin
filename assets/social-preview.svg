@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 640" width="1280" height="640">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#0b1220"/>
+      <stop offset="1" stop-color="#14243f"/>
+    </linearGradient>
+    <linearGradient id="ic" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#12b3a8"/>
+      <stop offset="1" stop-color="#2563eb"/>
+    </linearGradient>
+  </defs>
+  <rect width="1280" height="640" fill="url(#bg)"/>
+  <circle cx="1100" cy="120" r="260" fill="#2563eb" fill-opacity="0.12"/>
+  <circle cx="1180" cy="560" r="200" fill="#12b3a8" fill-opacity="0.10"/>
+  <g transform="translate(120 170) scale(0.58)">
+    <rect width="512" height="512" rx="112" fill="url(#ic)"/>
+    <path d="M148 352c-42 0-76-31-76-70 0-34 26-62 60-68 8-44 46-78 94-78 36 0 67 20 83 50 5-1 10-2 16-2 47 0 85 36 85 82 0 47-38 86-85 86z" fill="#ffffff"/>
+    <path d="M222 238v96l82-48z" fill="#2563eb"/>
+    <path d="M96 400c52 28 112 40 176 28 54-10 98-36 130-72-24 6-50 8-78 6-60 22-142 24-228 38z" fill="#ffffff" fill-opacity="0.55"/>
+  </g>
+  <text x="470" y="270" font-family="DejaVu Sans, Arial, sans-serif" font-size="108" font-weight="700" fill="#ffffff">Protonfin</text>
+  <text x="474" y="340" font-family="DejaVu Sans, Arial, sans-serif" font-size="38" fill="#cbd5e1">Proton Drive in Jellyfin.</text>
+  <text x="474" y="392" font-family="DejaVu Sans, Arial, sans-serif" font-size="38" fill="#cbd5e1">Mirror it or stream it.</text>
+  <text x="474" y="470" font-family="DejaVu Sans, Arial, sans-serif" font-size="26" fill="#94a3b8">Unofficial community plugin  |  Beta  |  GPL-3.0</text>
+</svg>

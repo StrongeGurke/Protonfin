@@ -39,6 +39,12 @@ body:
     validations:
       required: true
   - type: textarea
+    id: diagnostics
+    attributes:
+      label: Diagnostics
+      description: On the plugin page open Overview, Tools, Create diagnostics and paste the text here. It contains no secrets.
+      render: text
+  - type: textarea
     id: logs
     attributes:
       label: Relevant log lines

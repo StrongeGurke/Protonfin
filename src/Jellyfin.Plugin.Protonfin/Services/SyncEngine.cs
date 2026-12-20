@@ -5,8 +5,6 @@ namespace Jellyfin.Plugin.Protonfin.Services;
 
 public sealed class SyncEngine
 {
-    private const int MaxRetries = 2;
-
     private readonly PluginConfiguration _config;
     private readonly ProtonDriveClient _client;
     private readonly ManifestStore _manifests;
@@ -43,6 +41,8 @@ public sealed class SyncEngine
         }
 
         var extensions = ParseExtensions(_config.FileExtensions);
+        var exclusions = new GlobMatcher(_config.ExcludePatterns);
+        var minSize = Settings.MinFileSizeBytes(_config);
         var usedNames = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
 
         try
@@ -55,7 +55,7 @@ public sealed class SyncEngine
                 var mapping = mappings[i];
                 var low = 100.0 * i / mappings.Count;
                 var high = 100.0 * (i + 1) / mappings.Count;
-                await SyncMappingAsync(mapping, extensions, usedNames, dryRun, report, p => progress?.Report(low + ((high - low) * p)), cancellationToken).ConfigureAwait(false);
+                await SyncMappingAsync(mapping, extensions, exclusions, minSize, usedNames, dryRun, report, p => progress?.Report(low + ((high - low) * p)), cancellationToken).ConfigureAwait(false);
             }
 
             progress?.Report(100);
@@ -85,6 +85,8 @@ public sealed class SyncEngine
     private async Task SyncMappingAsync(
         FolderMapping mapping,
         HashSet<string> extensions,
+        GlobMatcher exclusions,
+        long minSize,
         HashSet<string> usedNames,
         bool dryRun,
         SyncReport report,
@@ -181,12 +183,22 @@ public sealed class SyncEngine
                 var childRelative = relative.Length == 0 ? safe : relative + "/" + safe;
                 var childRemote = PathSafety.JoinRemote(remote, node.Name);
 
+                if (exclusions.IsExcluded(childRelative))
+                {
+                    continue;
+                }
+
                 if (node.IsFolder)
                 {
                     pending.Push((childRemote, childRelative));
                 }
                 else if (extensions.Count == 0 || extensions.Contains(Path.GetExtension(safe).TrimStart('.')))
                 {
+                    if (minSize > 0 && node.Size is not null && node.Size.Value < minSize)
+                    {
+                        continue;
+                    }
+
                     files.Add((childRemote, childRelative, node));
                 }
             }
@@ -314,7 +326,8 @@ public sealed class SyncEngine
         SyncReport report,
         CancellationToken cancellationToken)
     {
-        for (var attempt = 0; attempt <= MaxRetries; attempt++)
+        var maxRetries = Settings.Retries(_config);
+        for (var attempt = 0; attempt <= maxRetries; attempt++)
         {
             cancellationToken.ThrowIfCancellationRequested();
             var temp = Path.Combine(_mirrorRoot, ".protonfin-tmp", Guid.NewGuid().ToString("N"));
@@ -342,7 +355,7 @@ public sealed class SyncEngine
                 Directory.CreateDirectory(Path.GetDirectoryName(localPath)!);
                 File.Move(file.FullName, localPath, true);
 
-                var modified = ListingParser.TryParseStamp(node.Stamp);
+                var modified = _config.PreserveModifiedTime ? ListingParser.TryParseStamp(node.Stamp) : null;
                 if (modified is not null)
                 {
                     File.SetLastWriteTimeUtc(localPath, modified.Value);
@@ -366,7 +379,7 @@ public sealed class SyncEngine
             }
             catch (Exception ex) when (ex is InvalidOperationException || ex is CliStalledException || ex is TimeoutException)
             {
-                if (attempt == MaxRetries)
+                if (attempt == maxRetries)
                 {
                     Fail(report, ex.Message);
                     return false;
@@ -522,12 +535,14 @@ public sealed class SyncEngine
 
     private void Warn(SyncReport report, string message)
     {
+        message = LogRedactor.Redact(message, _config.RedactLogs);
         report.Warnings.Add(message);
         _log("Warning: " + message);
     }
 
     private void Fail(SyncReport report, string message)
     {
+        message = LogRedactor.Redact(message, _config.RedactLogs);
         report.Errors.Add(message);
         _log("Error: " + message);
     }

@@ -36,6 +36,7 @@ public class ProtonfinController : ControllerBase
         var mount = _mount.Snapshot();
         return Ok(new
         {
+            version = typeof(Plugin).Assembly.GetName().Version?.ToString(),
             defaultMirrorRoot = plugin.DefaultMirrorRoot,
             mirrorRoot = plugin.GetMirrorRoot(),
             defaultMountPoint = plugin.DefaultMountPoint,
@@ -225,6 +226,12 @@ public class ProtonfinController : ControllerBase
             var message = fuse
                 ? "rclone is available."
                 : "rclone is available, but FUSE was not found. Mounting needs /dev/fuse and fusermount3 (see the README for Docker).";
+            var warning = ConfigPermissionWarning(plugin.Configuration.RcloneConfigPath);
+            if (warning is not null)
+            {
+                message += " " + warning;
+            }
+
             return Ok(new { found = true, version, fuse, remotes, message });
         }
         catch (CliNotFoundException ex)
@@ -293,5 +300,107 @@ public class ProtonfinController : ControllerBase
     {
         var result = await _mount.StopAsync(true, cancellationToken).ConfigureAwait(false);
         return Ok(new { state = result.State, message = result.Message });
+    }
+
+    [HttpGet("History")]
+    public ActionResult<object> GetHistory()
+    {
+        var items = _coordinator.History.Select(r => new
+        {
+            startedAt = r.StartedAt,
+            finishedAt = r.FinishedAt,
+            dryRun = r.DryRun,
+            cancelled = r.Cancelled,
+            downloaded = r.Downloaded,
+            skipped = r.Skipped,
+            failed = r.Failed,
+            deleted = r.Deleted,
+            bytesDownloaded = r.BytesDownloaded,
+            errors = r.Errors,
+            warnings = r.Warnings,
+        }).ToList();
+        return Ok(new { items });
+    }
+
+    [HttpPost("History/Clear")]
+    public ActionResult<object> ClearHistory()
+    {
+        _coordinator.ClearHistory();
+        return Ok(new { message = "History cleared." });
+    }
+
+    [HttpPost("Diagnostics")]
+    public async Task<ActionResult<object>> Diagnostics(CancellationToken cancellationToken)
+    {
+        var plugin = Plugin.Instance;
+        if (plugin is null)
+        {
+            return StatusCode(503, new { message = "Protonfin is not initialised." });
+        }
+
+        string? cliVersion = null;
+        string? rcloneVersion = null;
+        try
+        {
+            cliVersion = await new ProtonDriveClient(plugin.Configuration).GetVersionAsync(cancellationToken).ConfigureAwait(false);
+        }
+        catch (Exception ex) when (ex is CliNotFoundException || ex is TimeoutException)
+        {
+        }
+
+        try
+        {
+            rcloneVersion = await new RcloneClient(plugin.Configuration).GetVersionAsync(cancellationToken).ConfigureAwait(false);
+        }
+        catch (Exception ex) when (ex is CliNotFoundException || ex is TimeoutException)
+        {
+        }
+
+        var text = DiagnosticsBuilder.Build(plugin.Configuration, cliVersion, rcloneVersion, _mount.Snapshot(), _coordinator.LastReport);
+        return Ok(new { text });
+    }
+
+    [HttpPost("Mount/ClearCache")]
+    public ActionResult<object> ClearCache()
+    {
+        var plugin = Plugin.Instance;
+        if (plugin is null)
+        {
+            return StatusCode(503, new { message = "Protonfin is not initialised." });
+        }
+
+        if (_mount.IsActive)
+        {
+            return Ok(new { ok = false, message = "Unmount first, then clear the cache." });
+        }
+
+        var result = CacheCleaner.Clear(plugin.GetCacheDirectory());
+        return Ok(new { ok = result.Ok, message = result.Message });
+    }
+
+    private static string? ConfigPermissionWarning(string? path)
+    {
+        if (string.IsNullOrWhiteSpace(path) || !OperatingSystem.IsLinux() && !OperatingSystem.IsMacOS())
+        {
+            return null;
+        }
+
+        try
+        {
+            if (!System.IO.File.Exists(path))
+            {
+                return "The rclone config file was not found.";
+            }
+
+            var mode = System.IO.File.GetUnixFileMode(path);
+            var others = UnixFileMode.GroupRead | UnixFileMode.GroupWrite | UnixFileMode.OtherRead | UnixFileMode.OtherWrite;
+            return (mode & others) != 0
+                ? "The rclone config file can be read by other users. Restrict it, for example with chmod 600."
+                : null;
+        }
+        catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException)
+        {
+            return null;
+        }
     }
 }

@@ -19,6 +19,10 @@ Use the issue templates. Include versions and the sync log, and remove private i
 3. To test the mount code you need rclone and FUSE. A plain local folder works as the remote, for example `/tmp/source`.
 4. To test, copy `Jellyfin.Plugin.Protonfin.dll` from the build output into a `Protonfin` folder inside your Jellyfin `plugins` directory and restart Jellyfin.
 
+## Tests
+
+See [docs/TESTING.md](docs/TESTING.md) for the isolated end to end test.
+
 ## Pull requests
 
 - Keep changes focused and describe them clearly.

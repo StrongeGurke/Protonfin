@@ -104,7 +104,8 @@ public sealed class MountHostedService : IHostedService
                 continue;
             }
 
-            if (failures > Backoff.Length)
+            var maxRetries = Settings.MaxMountRetries(config);
+            if (failures > maxRetries)
             {
                 continue;
             }
@@ -123,7 +124,7 @@ public sealed class MountHostedService : IHostedService
                 {
                     failures++;
                     nextAttempt = DateTime.UtcNow + Backoff[Math.Min(failures - 1, Backoff.Length - 1)];
-                    if (failures > Backoff.Length)
+                    if (failures > maxRetries)
                     {
                         _logger.LogWarning("Protonfin stopped retrying the rclone mount. Start it manually from the plugin page.");
                     }

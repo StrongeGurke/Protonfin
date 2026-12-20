@@ -13,5 +13,6 @@ public class PluginServiceRegistrator : IPluginServiceRegistrator
         serviceCollection.AddSingleton<LoginSession>();
         serviceCollection.AddSingleton<MountManager>();
         serviceCollection.AddHostedService<MountHostedService>();
+        serviceCollection.AddHostedService<StartupSyncHostedService>();
     }
 }

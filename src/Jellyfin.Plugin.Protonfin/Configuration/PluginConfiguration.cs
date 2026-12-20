@@ -38,6 +38,20 @@ public class PluginConfiguration : BasePluginConfiguration
 
     public int MaxMirrorSizeGb { get; set; }
 
+    public string ExcludePatterns { get; set; } = string.Empty;
+
+    public int MinFileSizeMb { get; set; }
+
+    public bool PreserveModifiedTime { get; set; } = true;
+
+    public int DownloadRetries { get; set; } = 2;
+
+    public bool SyncOnStartup { get; set; }
+
+    public int StartupSyncDelayMinutes { get; set; } = 5;
+
+    public int HistoryLength { get; set; } = 20;
+
     public bool StreamEnabled { get; set; }
 
     public string RclonePath { get; set; } = "rclone";
@@ -69,4 +83,40 @@ public class PluginConfiguration : BasePluginConfiguration
     public string RcloneEnvironment { get; set; } = string.Empty;
 
     public string ExtraRcloneArguments { get; set; } = string.Empty;
+
+    public bool AllowOther { get; set; }
+
+    public string Umask { get; set; } = "022";
+
+    public int MaxMountRetries { get; set; } = 3;
+
+    public string EnvironmentMode { get; set; } = "filtered";
+
+    public bool RedactLogs { get; set; } = true;
+
+    public string UiTheme { get; set; } = "auto";
+
+    public string UiAccent { get; set; } = string.Empty;
+
+    public string UiDensity { get; set; } = "comfortable";
+
+    public int UiRadius { get; set; } = 6;
+
+    public bool UiShowHelp { get; set; } = true;
+
+    public int UiLogLines { get; set; } = 100;
+
+    public int UiLogFontSize { get; set; } = 12;
+
+    public string UiSizeUnits { get; set; } = "binary";
+
+    public string UiTimeFormat { get; set; } = "local";
+
+    public string UiLayout { get; set; } = "tabs";
+
+    public string UiDefaultTab { get; set; } = "overview";
+
+    public int UiRefreshSeconds { get; set; } = 2;
+
+    public bool UiConfirmActions { get; set; } = true;
 }

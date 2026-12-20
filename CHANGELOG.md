@@ -2,6 +2,16 @@
 
 All notable changes to this project are documented here.
 
+## [0.3.0] - Beta
+
+- Tabbed settings page with overview, live status, sync history, activity logs, and diagnostics.
+- Design options: theme, accent color, density, corner radius, layout, first tab, help texts, size units, time format, refresh interval, log size.
+- More options: exclude patterns, minimum file size, keep modification time, retries, sync after startup, history length, mount permissions, mount retries, clear cache.
+- Security: filtered environment for child processes, hidden secrets in logs and reports, extra rclone arguments can no longer weaken the read-only mount, warning for readable rclone config files.
+- Export and import of settings.
+- Plugin icon, release checksums, build provenance attestations, least privilege release workflow.
+- Isolated end to end test kit and documentation (FAQ, privacy, architecture, testing).
+
 ## [0.2.0] - Beta
 
 - New Stream mode: mounts Proton Drive read only through rclone so Jellyfin can play directly from the cloud.

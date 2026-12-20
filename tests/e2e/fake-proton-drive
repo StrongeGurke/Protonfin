@@ -1,0 +1,55 @@
+#!/usr/bin/env bash
+set -u
+if [ "${1:-}" = "version" ] || [ "${1:-}" = "--version" ]; then
+  if [ -n "${FAKE_ENV_LOG:-}" ]; then env | cut -d= -f1 | sort > "$FAKE_ENV_LOG"; fi
+  echo "proton-drive 0.9.0-fake"
+  exit 0
+fi
+if [ -z "${FAKE_REMOTE:-}" ]; then
+  echo "FAKE_REMOTE is not set" >&2
+  exit 3
+fi
+if [ "${1:-}" = "auth" ]; then
+  if [ "${2:-}" = "login" ]; then echo "Open https://account.example.invalid/sign-in?code=FAKECODE in your browser"; exit 0; fi
+  if [ "${2:-}" = "logout" ]; then echo "logged out"; exit 0; fi
+  exit 2
+fi
+if [ "${1:-}" = "filesystem" ] && [ "${2:-}" = "list" ]; then
+  path="${@: -1}"
+  if [ "$path" = "/" ]; then
+    echo '[{"name":{"ok":true,"value":"my-files"},"type":"folder"}]'
+    exit 0
+  fi
+  dir="$FAKE_REMOTE$path"
+  if [ ! -d "$dir" ]; then echo "folder not found" >&2; exit 1; fi
+  first=1
+  printf '['
+  while IFS= read -r -d '' entry; do
+    name="$(basename "$entry")"
+    esc="${name//\\/\\\\}"
+    esc="${esc//\"/\\\"}"
+    [ $first -eq 1 ] || printf ','
+    first=0
+    if [ -d "$entry" ]; then
+      printf '{"name":{"ok":true,"value":"%s"},"type":"folder"}' "$esc"
+    else
+      size="$(stat -c %s "$entry")"
+      mtime="$(date -u -d "@$(stat -c %Y "$entry")" +%Y-%m-%dT%H:%M:%SZ)"
+      printf '{"name":{"ok":true,"value":"%s"},"type":"file","activeRevision":{"ok":true,"value":{"claimedSize":%s,"claimedModificationTime":"%s"}}}' "$esc" "$size" "$mtime"
+    fi
+  done < <(find "$dir" -mindepth 1 -maxdepth 1 -print0 | sort -z)
+  printf ']\n'
+  exit 0
+fi
+if [ "${1:-}" = "filesystem" ] && [ "${2:-}" = "download" ]; then
+  src="$FAKE_REMOTE$3"
+  dst="$4"
+  case "$src" in
+    *fail-me*) echo "request failed token=SUPERSECRET123 see https://example.invalid/x?key=LEAKYKEY999" >&2; exit 1 ;;
+  esac
+  if [ ! -f "$src" ]; then echo "file not found" >&2; exit 1; fi
+  cp "$src" "$dst/$(basename "$src")"
+  exit 0
+fi
+echo "unsupported: $*" >&2
+exit 2

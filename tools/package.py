@@ -14,6 +14,7 @@ ABIS = {
     "10.11": {"target_abi": "10.11.0.0", "revision": 0},
     "12": {"target_abi": "12.0.0.0", "revision": 1},
 }
+IMAGE_URL = "https://raw.githubusercontent.com/StrongeGurke/Protonfin/main/assets/icon.png"
 OVERVIEW = "Beta: use Proton Drive in Jellyfin by mirroring or streaming it."
 DESCRIPTION = (
     "Beta. Protonfin brings Proton Drive into Jellyfin. Mirror mode downloads the folders you choose with the official "
@@ -83,6 +84,7 @@ def update_manifest(manifest_path, entry_files):
             "overview": OVERVIEW,
             "owner": NAME,
             "category": "General",
+            "imageUrl": IMAGE_URL,
         }
     )
     versions = plugin.setdefault("versions", [])

@@ -1,0 +1,58 @@
+# Testing
+
+## Unit style checks
+
+The code is built for two Jellyfin generations in CI on every push (`.github/workflows/build.yml`).
+
+## End to end tests
+
+`tests/e2e` contains an isolated end to end test that starts a real Jellyfin server in Docker, installs the plugin, and exercises it with a fake Proton Drive CLI and a local rclone remote. It needs no Proton account and never touches real credentials or your own Jellyfin.
+
+### What is isolated
+
+- A throw away Docker network, container, and image, all labeled `protonfin-e2e`, removed at the end.
+- The Jellyfin web port is published on `127.0.0.1` only, on a random port.
+- Memory and CPU limits for the container.
+- Only a temporary work folder under `tests/e2e/out` is mounted. The Docker socket and your own folders are never mounted.
+- The Proton Drive CLI is a fake script. The rclone "remote" is a local folder.
+- The container receives `SYS_ADMIN` and `/dev/fuse` only for the stream tests (skip them with `--skip-stream`).
+
+### Requirements
+
+- Docker
+- Python 3
+- .NET SDK 10 (Jellyfin 12) or 9 (Jellyfin 10.11) when building from source. Alternatively test a released package with `--source release` or your own zip with `--zip`.
+
+### Run
+
+```
+bash tests/e2e/run.sh --abi 12
+bash tests/e2e/run.sh --abi 10.11
+```
+
+Options:
+
+| Option | Meaning |
+| --- | --- |
+| `--abi 12` or `--abi 10.11` | Jellyfin generation to test |
+| `--source build` | Build the plugin from this checkout (default) |
+| `--source release [--tag v0.2.0]` | Test the published release package and verify its checksum |
+| `--zip path` | Test an existing plugin zip |
+| `--image name` | Use a different Jellyfin base image |
+| `--skip-stream` | Skip rclone and FUSE tests |
+| `--keep` | Keep the container and files for debugging |
+
+A report is written to `tests/e2e/out/report-<abi>-<time>.md` and `.json`.
+
+### What is checked
+
+- Package contents and `meta.json`
+- Plugin loads and is Active, settings page is served
+- API is restricted to administrators
+- Environment filtering for child processes
+- Mirror: dry run, sync, exclusion rules, secret redaction in errors, incremental sync, deletion, history, diagnostics
+- Jellyfin indexes and serves mirrored media
+- Stream: rclone and FUSE checks, mount, read only, ignored unsafe arguments, playback with cache, crash recovery, unmount, cache clearing, automatic mount after restart
+- Plugin survives a restart, server log has no unhandled Protonfin exceptions
+
+The run can also be started manually in GitHub Actions (workflow **End to end**).

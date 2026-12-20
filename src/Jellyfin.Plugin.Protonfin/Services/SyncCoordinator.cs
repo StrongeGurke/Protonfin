@@ -30,6 +30,16 @@ public sealed class SyncCoordinator
 
     public IReadOnlyList<string> RecentLog => _lines.ToArray();
 
+    public IReadOnlyList<SyncReport> History => Plugin.Instance is null ? Array.Empty<SyncReport>() : new HistoryStore(Plugin.Instance.DataFolderPath).Load();
+
+    public void ClearHistory()
+    {
+        if (Plugin.Instance is not null)
+        {
+            new HistoryStore(Plugin.Instance.DataFolderPath).Clear();
+        }
+    }
+
     public bool TryStartBackground(bool dryRun)
     {
         if (!_gate.Wait(0))
@@ -97,6 +107,8 @@ public sealed class SyncCoordinator
 
     public void AddLine(string message)
     {
+        var redact = Plugin.Instance?.Configuration.RedactLogs ?? true;
+        message = LogRedactor.Redact(message, redact);
         _lines.Enqueue($"{DateTime.UtcNow:HH:mm:ss} {message}");
         while (_lines.Count > MaxLogLines && _lines.TryDequeue(out _))
         {
@@ -125,6 +137,7 @@ public sealed class SyncCoordinator
 
         var report = await engine.RunAsync(dryRun, reporter, cancellationToken).ConfigureAwait(false);
         LastReport = report;
+        new HistoryStore(plugin.DataFolderPath).Add(report, Settings.HistoryLength(config));
 
         AddLine($"Finished: {report.Downloaded} downloaded, {report.Skipped} unchanged, {report.Deleted} deleted, {report.Failed} failed.");
 

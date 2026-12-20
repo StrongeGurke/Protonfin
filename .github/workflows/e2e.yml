@@ -1,0 +1,31 @@
+name: End to end
+
+on:
+  workflow_dispatch:
+    inputs:
+      abi:
+        description: "Jellyfin generation to test"
+        required: true
+        default: "12"
+        type: choice
+        options: ["12", "10.11"]
+
+permissions:
+  contents: read
+
+jobs:
+  e2e:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: ${{ inputs.abi == '12' && '10.0.x' || '9.0.x' }}
+      - name: Run end to end tests
+        run: bash tests/e2e/run.sh --abi "${{ inputs.abi }}"
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: e2e-report-${{ inputs.abi }}
+          path: tests/e2e/out/*

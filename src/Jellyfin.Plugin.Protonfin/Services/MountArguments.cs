@@ -61,6 +61,8 @@ public static class MountArguments
         return full.Length > 3 && full != Path.GetPathRoot(full)?.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
     }
 
+    private static readonly string[] BlockedPrefixes = { "--read-only", "--rc", "--daemon", "--allow-non-empty", "--option", "-o" };
+
     public static List<string> SplitExtraArguments(string? text)
     {
         var result = new List<string>();
@@ -76,6 +78,24 @@ public static class MountArguments
         return result;
     }
 
+    public static bool IsBlockedArgument(string argument)
+    {
+        foreach (var prefix in BlockedPrefixes)
+        {
+            if (argument == prefix || argument.StartsWith(prefix + "=", StringComparison.Ordinal) || (prefix != "-o" && argument.StartsWith(prefix + "-", StringComparison.Ordinal)))
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    public static List<string> IgnoredExtraArguments(PluginConfiguration config)
+    {
+        return SplitExtraArguments(config.ExtraRcloneArguments).Where(IsBlockedArgument).ToList();
+    }
+
     public static List<string> Build(PluginConfiguration config, string mountPoint, string cacheDirectory)
     {
         var args = new List<string>
@@ -83,7 +103,6 @@ public static class MountArguments
             "mount",
             config.RcloneRemote.Trim(),
             mountPoint,
-            "--read-only",
             "--log-level",
             "NOTICE",
         };
@@ -125,7 +144,15 @@ public static class MountArguments
             args.Add(config.TransactionsPerSecond.ToString(System.Globalization.CultureInfo.InvariantCulture));
         }
 
-        args.AddRange(SplitExtraArguments(config.ExtraRcloneArguments));
+        args.Add("--umask");
+        args.Add(Settings.Umask(config));
+        if (config.AllowOther)
+        {
+            args.Add("--allow-other");
+        }
+
+        args.AddRange(SplitExtraArguments(config.ExtraRcloneArguments).Where(a => !IsBlockedArgument(a)));
+        args.Add("--read-only");
         return args;
     }
 
@@ -149,6 +176,7 @@ public static class MountArguments
             info.ArgumentList.Add(argument);
         }
 
+        ProcessEnvironment.Filter(info, config);
         CliRunner.ApplyEnvironment(info, config.RcloneEnvironment);
         return info;
     }

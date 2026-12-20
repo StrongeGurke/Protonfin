@@ -129,6 +129,11 @@ public sealed class MountManager : IDisposable
                 return Snapshot();
             }
 
+            foreach (var ignored in MountArguments.IgnoredExtraArguments(config))
+            {
+                AddLine("Ignored unsafe extra argument: " + ignored);
+            }
+
             var info = MountArguments.CreateStartInfo(config, MountArguments.Build(config, mountPoint, cacheDirectory));
             var process = new Process { StartInfo = info, EnableRaisingEvents = true };
             process.OutputDataReceived += (_, e) => AddLine(e.Data);
@@ -345,7 +350,7 @@ public sealed class MountManager : IDisposable
             return;
         }
 
-        var text = line.Trim();
+        var text = LogRedactor.Redact(line.Trim(), Plugin.Instance?.Configuration.RedactLogs ?? true);
         if (text.Length > 500)
         {
             text = text.Substring(0, 500);
