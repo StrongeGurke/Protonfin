@@ -118,6 +118,7 @@ public sealed class CliRunner
 
         using var timeoutSource = new CancellationTokenSource(timeout);
         using var linked = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, timeoutSource.Token);
+        using var watchdogSource = CancellationTokenSource.CreateLinkedTokenSource(linked.Token);
         var stalled = false;
         Task? watchdog = null;
 
@@ -128,11 +129,11 @@ public sealed class CliRunner
             {
                 var last = activityProbe();
                 var lastChange = DateTime.UtcNow;
-                while (!linked.IsCancellationRequested && !process.HasExited)
+                while (!watchdogSource.IsCancellationRequested && !process.HasExited)
                 {
                     try
                     {
-                        await Task.Delay(TimeSpan.FromSeconds(5), linked.Token).ConfigureAwait(false);
+                        await Task.Delay(TimeSpan.FromSeconds(5), watchdogSource.Token).ConfigureAwait(false);
                     }
                     catch (OperationCanceledException)
                     {
@@ -171,6 +172,7 @@ public sealed class CliRunner
             throw new TimeoutException($"Proton Drive CLI did not finish within {timeout.TotalMinutes:0} minutes.");
         }
 
+        watchdogSource.Cancel();
         var output = await stdout.ConfigureAwait(false);
         var error = await stderr.ConfigureAwait(false);
 

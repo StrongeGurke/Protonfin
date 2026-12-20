@@ -2,6 +2,11 @@
 
 All notable changes to this project are documented here.
 
+## [0.3.2] - Beta
+
+- Fixed: every download took up to 5 seconds longer than needed because the watchdog kept running after the Proton Drive CLI had finished. Small files, subtitles, and artwork now download without that delay.
+- Test kit: new checks for browsing, the sign-in flow, a missing CLI, and the sync speed.
+
 ## [0.3.1] - Beta
 
 - The settings page now works whatever letter case the Jellyfin server uses for JSON property names (needed for Jellyfin 12).

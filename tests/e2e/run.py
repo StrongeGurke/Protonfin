@@ -515,6 +515,32 @@ def main():
             return f"CLI {result.get('cliVersion')}"
         check("Proton CLI check (fake CLI)", cli_check)
 
+        def browse_check():
+            data = env.api.json("GET", "/Protonfin/Browse?path=/my-files/Movies")
+            names = [entry.get("name") for entry in data.get("entries", [])]
+            assert "Test Movie (2020)" in names and "Second Film (2021)" in names, f"entries: {names}"
+            rejected, _, _ = env.api.request("GET", "/Protonfin/Browse?path=/my-files/../etc")
+            assert rejected == 400, f"path with .. returned {rejected}"
+            return f"{len(names)} entries listed, unsafe path rejected"
+        check("Browse Proton Drive folders", browse_check)
+
+        def login_flow():
+            env.api.json("POST", "/Protonfin/Login/Start")
+            final = wait_for(lambda: (lambda s: s if s.get("login", {}).get("state") in ("succeeded", "failed") else None)(env.api.json("GET", "/Protonfin/Status")), 30, 1, "the sign-in to finish")
+            login = final["login"]
+            assert login.get("state") == "succeeded", f"sign-in state: {login}"
+            assert "FAKECODE" in (login.get("url") or ""), "sign-in link was not captured"
+            return "sign-in link captured and sign-in completed"
+        check("Sign-in flow", login_flow)
+
+        def missing_cli():
+            set_config(env, CliPath="/nonexistent/proton-drive")
+            result = env.api.json("POST", "/Protonfin/Check")
+            set_config(env, CliPath="/usr/local/bin/proton-drive")
+            assert result.get("cliFound") is False, f"check result: {result}"
+            return "a missing CLI is reported clearly"
+        check("Missing CLI is reported", missing_cli)
+
         def env_filter():
             keys = dexec(env, "cat", "/tmp/fake-env.txt").stdout.split()
             assert "E2E_SECRET" not in keys, "Jellyfin container secret leaked into the CLI environment"
@@ -537,7 +563,10 @@ def main():
         check("Mirror dry run changes nothing", dry_run)
 
         def first_sync():
+            started_sync = time.time()
             report = run_sync(env)
+            elapsed = time.time() - started_sync
+            assert elapsed < 15, f"the sync of three small files took {elapsed:.0f}s"
             assert report["downloaded"] == 3, f"downloaded {report['downloaded']} (expected 2 videos + 1 subtitle)"
             assert report["failed"] == 1, f"failed {report['failed']} (expected the fail-me file)"
             blob = json.dumps(report["errors"])
@@ -548,7 +577,7 @@ def main():
             assert "bonus.mkv" not in files, "excluded file was downloaded"
             tmp = env.work / "config" / "data" / "protonfin" / "library" / ".protonfin-tmp"
             assert not tmp.exists() or not any(tmp.rglob("*")), "temporary files left behind"
-            return f"downloaded {report['downloaded']}, failed {report['failed']} (redacted)"
+            return f"downloaded {report['downloaded']}, failed {report['failed']} (redacted), took {elapsed:.0f}s"
         check("Mirror sync downloads, excludes, and redacts errors", first_sync)
 
         def second_sync():
