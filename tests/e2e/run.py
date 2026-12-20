@@ -382,11 +382,30 @@ def main():
 
         def wizard():
             api = env.api
-            api.json("POST", "/Startup/Configuration", {"UICulture": "en-US", "MetadataCountryCode": "US", "PreferredMetadataLanguage": "en"}, expect=(200, 204))
+
+            def post_with_retry(path, body=None, expect=(200, 204), timeout=120):
+                deadline = time.time() + timeout
+                last = None
+                while time.time() < deadline:
+                    status, _, payload = api.request("POST", path, body)
+                    if status in expect:
+                        if not payload:
+                            return {}
+                        try:
+                            return json.loads(payload)
+                        except ValueError:
+                            return {"raw": payload.decode(errors="replace")}
+                    last = (status, payload[:300])
+                    if status not in (0, 502, 503, 504):
+                        raise AssertionError(f"POST {path} returned {status}: {last[1]!r}")
+                    time.sleep(2)
+                raise AssertionError(f"POST {path} did not succeed within {timeout}s: {last}")
+
+            post_with_retry("/Startup/Configuration", {"UICulture": "en-US", "MetadataCountryCode": "US", "PreferredMetadataLanguage": "en"})
             api.request("GET", "/Startup/User")
-            api.json("POST", "/Startup/User", {"Name": "e2eadmin", "Password": env.admin_pw}, expect=(200, 204))
-            api.json("POST", "/Startup/RemoteAccess", {"EnableRemoteAccess": False, "EnableAutomaticPortMapping": False}, expect=(200, 204))
-            api.json("POST", "/Startup/Complete", expect=(200, 204))
+            post_with_retry("/Startup/User", {"Name": "e2eadmin", "Password": env.admin_pw})
+            post_with_retry("/Startup/RemoteAccess", {"EnableRemoteAccess": False, "EnableAutomaticPortMapping": False})
+            post_with_retry("/Startup/Complete")
             auth = api.json("POST", "/Users/AuthenticateByName", {"Username": "e2eadmin", "Pw": env.admin_pw})
             api.token = auth["AccessToken"]
             env.user_id = auth["User"]["Id"]
