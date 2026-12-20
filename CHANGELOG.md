@@ -2,6 +2,11 @@
 
 All notable changes to this project are documented here.
 
+## [0.3.1] - Beta
+
+- The settings page now works whatever letter case the Jellyfin server uses for JSON property names (needed for Jellyfin 12).
+- Test kit: tolerant of JSON letter case, setup wizard retries, `--dotnet` and `--label` options, and a single command (`tests/e2e/agent-run.sh`) that tests everything and prints one summary.
+
 ## [0.3.0] - Beta
 
 - Tabbed settings page with overview, live status, sync history, activity logs, and diagnostics.

@@ -312,7 +312,55 @@
                     options.data = JSON.stringify(body);
                     options.contentType = 'application/json';
                 }
-                return ApiClient.ajax(options);
+                return ApiClient.ajax(options).then(norm);
+            }
+
+            function norm(value) {
+                if (Array.isArray(value)) { return value.map(norm); }
+                if (value && typeof value === 'object') {
+                    var result = {};
+                    Object.keys(value).forEach(function (key) { result[key.charAt(0).toLowerCase() + key.slice(1)] = norm(value[key]); });
+                    return result;
+                }
+                return value;
+            }
+
+            function keyMap(obj) {
+                var map = {};
+                Object.keys(obj || {}).forEach(function (key) { map[key.toLowerCase()] = key; });
+                return map;
+            }
+
+            function isCamel(obj) {
+                var keys = Object.keys(obj || {});
+                for (var i = 0; i < keys.length; i++) {
+                    var c = keys[i].charAt(0);
+                    if (c >= 'a' && c <= 'z') { return true; }
+                }
+                return false;
+            }
+
+            function cfgGet(cfg, key) {
+                var actual = keyMap(cfg)[key.toLowerCase()];
+                return actual === undefined ? undefined : cfg[actual];
+            }
+
+            function cfgSet(cfg, key, value) {
+                var actual = keyMap(cfg)[key.toLowerCase()];
+                if (actual === undefined) { actual = isCamel(cfg) ? key.charAt(0).toLowerCase() + key.slice(1) : key; }
+                cfg[actual] = value;
+            }
+
+            function itemGet(item, key) {
+                var actual = keyMap(item)[key.toLowerCase()];
+                return actual === undefined ? undefined : item[actual];
+            }
+
+            function makeMapping(m, camel) {
+                var name = String(itemGet(m, 'Name') || '');
+                var remote = String(itemGet(m, 'RemotePath') || '');
+                var enabled = itemGet(m, 'Enabled') !== false;
+                return camel ? { name: name, remotePath: remote, enabled: enabled } : { Name: name, RemotePath: remote, Enabled: enabled };
             }
 
             function clamp(value, min, max) {
@@ -348,18 +396,20 @@
             }
 
             function applyToForm(config) {
-                FIELDS.forEach(function (field) { writeField(field, config[field.k]); });
-                mappings = (config.Mappings || []).map(function (m) {
-                    return { Name: String(m.Name || ''), RemotePath: String(m.RemotePath || ''), Enabled: m.Enabled !== false };
+                FIELDS.forEach(function (field) { writeField(field, cfgGet(config, field.k)); });
+                var list = cfgGet(config, 'Mappings');
+                mappings = (Array.isArray(list) ? list : []).filter(function (m) { return m && typeof m === 'object'; }).map(function (m) {
+                    return { Name: String(itemGet(m, 'Name') || ''), RemotePath: String(itemGet(m, 'RemotePath') || ''), Enabled: itemGet(m, 'Enabled') !== false };
                 });
                 renderMappings();
             }
 
             function collectSettings(config) {
-                FIELDS.forEach(function (field) { config[field.k] = readField(field); });
-                config.Mappings = mappings
+                var camel = isCamel(config);
+                FIELDS.forEach(function (field) { cfgSet(config, field.k, readField(field)); });
+                cfgSet(config, 'Mappings', mappings
                     .filter(function (m) { return (m.Name || '').trim() || (m.RemotePath || '').trim(); })
-                    .map(function (m) { return { Name: (m.Name || '').trim(), RemotePath: (m.RemotePath || '').trim(), Enabled: m.Enabled !== false }; });
+                    .map(function (m) { return makeMapping({ Name: (m.Name || '').trim(), RemotePath: (m.RemotePath || '').trim(), Enabled: m.Enabled !== false }, camel); }));
                 return config;
             }
 
@@ -629,7 +679,7 @@
                 return ApiClient.getPluginConfiguration(pluginId).then(function (config) {
                     applyToForm(config);
                     applyAppearance();
-                    if (state.tab === null) { showTab(config.UiDefaultTab || 'overview'); }
+                    if (state.tab === null) { showTab(cfgGet(config, 'UiDefaultTab') || 'overview'); }
                     state.dirty = false;
                     $('dirtyFlag').classList.remove('pf-show');
                     Dashboard.hideLoadingMsg();
@@ -722,7 +772,7 @@
             }
 
             function exportSettings() {
-                var config = collectSettings({});
+                var config = collectSettings({ Mappings: [] });
                 var data = {};
                 Object.keys(config).forEach(function (key) { if (!NOT_EXPORTED[key]) { data[key] = config[key]; } });
                 var blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
@@ -740,14 +790,16 @@
                 try { data = JSON.parse(text); } catch (e) { setText('toolsMessage', 'That file is not valid JSON.'); return; }
                 if (!data || typeof data !== 'object' || Array.isArray(data)) { setText('toolsMessage', 'That file does not contain settings.'); return; }
                 var applied = 0;
+                var present = keyMap(data);
                 FIELDS.forEach(function (field) {
-                    if (NOT_EXPORTED[field.k] || !Object.prototype.hasOwnProperty.call(data, field.k)) { return; }
-                    writeField(field, data[field.k]);
+                    if (NOT_EXPORTED[field.k] || present[field.k.toLowerCase()] === undefined) { return; }
+                    writeField(field, cfgGet(data, field.k));
                     applied++;
                 });
-                if (Array.isArray(data.Mappings)) {
-                    mappings = data.Mappings.filter(function (m) { return m && typeof m === 'object'; }).map(function (m) {
-                        return { Name: String(m.Name || ''), RemotePath: String(m.RemotePath || ''), Enabled: m.Enabled !== false };
+                var imported = cfgGet(data, 'Mappings');
+                if (Array.isArray(imported)) {
+                    mappings = imported.filter(function (m) { return m && typeof m === 'object'; }).map(function (m) {
+                        return { Name: String(itemGet(m, 'Name') || ''), RemotePath: String(itemGet(m, 'RemotePath') || ''), Enabled: itemGet(m, 'Enabled') !== false };
                     });
                     renderMappings();
                     applied++;

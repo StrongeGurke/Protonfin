@@ -40,7 +40,17 @@ Options:
 | `--zip path` | Test an existing plugin zip |
 | `--image name` | Use a different Jellyfin base image |
 | `--skip-stream` | Skip rclone and FUSE tests |
+| `--dotnet path` | Use a specific dotnet executable for building |
+| `--label name` | Name for the report files |
 | `--keep` | Keep the container and files for debugging |
+
+### One command for everything
+
+```
+bash tests/e2e/agent-run.sh
+```
+
+This builds and tests both Jellyfin generations, tests the published release packages, checks that nothing was left behind, and prints one combined summary (also saved in `tests/e2e/out/SUMMARY.md`). Links are replaced in the summary.
 
 A report is written to `tests/e2e/out/report-<abi>-<time>.md` and `.json`.
 

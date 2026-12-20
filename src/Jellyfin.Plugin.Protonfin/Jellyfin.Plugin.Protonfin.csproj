@@ -2,7 +2,7 @@
 
   <PropertyGroup>
     <JellyfinAbi Condition="'$(JellyfinAbi)' == ''">12</JellyfinAbi>
-    <PluginBaseVersion Condition="'$(PluginBaseVersion)' == ''">0.3.0</PluginBaseVersion>
+    <PluginBaseVersion Condition="'$(PluginBaseVersion)' == ''">0.3.1</PluginBaseVersion>
   </PropertyGroup>
 
   <PropertyGroup Condition="'$(JellyfinAbi)' == '10.11'">

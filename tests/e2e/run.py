@@ -107,9 +107,60 @@ class Api:
         if not payload:
             return {}
         try:
-            return json.loads(payload)
+            return ci(json.loads(payload))
         except ValueError:
             return {"raw": payload.decode(errors="replace")}
+
+
+class CIDict(dict):
+    def _find(self, key):
+        if dict.__contains__(self, key):
+            return key
+        lowered = str(key).lower()
+        for existing in dict.keys(self):
+            if str(existing).lower() == lowered:
+                return existing
+        return None
+
+    def __getitem__(self, key):
+        actual = self._find(key)
+        if actual is None:
+            raise KeyError(key)
+        return dict.__getitem__(self, actual)
+
+    def get(self, key, default=None):
+        actual = self._find(key)
+        return default if actual is None else dict.__getitem__(self, actual)
+
+    def __contains__(self, key):
+        return self._find(key) is not None
+
+
+def ci(value):
+    if isinstance(value, dict):
+        return CIDict({k: ci(v) for k, v in value.items()})
+    if isinstance(value, list):
+        return [ci(v) for v in value]
+    return value
+
+
+def is_camel(config):
+    return any(str(key)[:1].islower() for key in config)
+
+
+def convert_key(name, camel):
+    return name[:1].lower() + name[1:] if camel else name
+
+
+def merge_config(current, changes):
+    camel = is_camel(current)
+    existing = {str(key).lower(): key for key in current}
+    body = dict(current)
+    for key, value in changes.items():
+        if key == "Mappings":
+            value = [{convert_key(k, camel): v for k, v in item.items()} for item in value]
+        body[existing.get(key.lower(), convert_key(key, camel))] = value
+    return body
 
 
 class Env:
@@ -136,7 +187,7 @@ def build_zip(env, args):
     publish = env.work / "publish"
     out.mkdir(parents=True, exist_ok=True)
     version = "9.9.9"
-    sh(["dotnet", "publish", str(ROOT / "src/Jellyfin.Plugin.Protonfin"), "-c", "Release", f"-p:JellyfinAbi={abi}",
+    sh([args.dotnet or "dotnet", "publish", str(ROOT / "src/Jellyfin.Plugin.Protonfin"), "-c", "Release", f"-p:JellyfinAbi={abi}",
         f"-p:PluginBaseVersion={version}", "-o", str(publish)], timeout=900, check_rc=True)
     result = sh([sys.executable, str(ROOT / "tools/package.py"), "build", "--abi", abi, "--publish-dir", str(publish),
                  "--version", version, "--out", str(out), "--changelog", "e2e"], check_rc=True)
@@ -208,8 +259,7 @@ def default_config(env):
 
 def set_config(env, **changes):
     api = env.api
-    current = api.json("GET", f"/Plugins/{PLUGIN_GUID}/Configuration")
-    current.update(changes)
+    current = merge_config(api.json("GET", f"/Plugins/{PLUGIN_GUID}/Configuration"), changes)
     status, _, payload = api.request("POST", f"/Plugins/{PLUGIN_GUID}/Configuration", current)
     if status not in (200, 204):
         raise AssertionError(f"Saving configuration returned {status}: {payload[:200]!r}")
@@ -276,6 +326,8 @@ def main():
     parser.add_argument("--skip-stream", action="store_true", help="skip the rclone/FUSE tests")
     parser.add_argument("--keep", action="store_true", help="keep the container and files for debugging")
     parser.add_argument("--port", type=int, default=0)
+    parser.add_argument("--label", help="name for the report files (default: abi and time)")
+    parser.add_argument("--dotnet", help="path to a specific dotnet executable for building")
     args = parser.parse_args()
 
     run_id = uuid.uuid4().hex[:8]
@@ -300,7 +352,7 @@ def main():
                 if not shutil.which(tool):
                     raise AssertionError(f"{tool} is required")
             sh(["docker", "info"], check_rc=True)
-            if args.source == "build" and not args.zip and not shutil.which("dotnet"):
+            if args.source == "build" and not args.zip and not (args.dotnet and os.path.exists(args.dotnet)) and not shutil.which("dotnet"):
                 raise AssertionError("dotnet SDK is required for --source build (or use --zip / --source release)")
             REPORT.info["docker"] = sh(["docker", "--version"]).stdout.strip()
             REPORT.info["host"] = platform.platform()
@@ -448,7 +500,14 @@ def main():
             return "anonymous and non-admin users are rejected"
         check("API requires an administrator", auth_required)
 
-        check("Save test configuration", lambda: bool(set_config(env, **default_config(env))) and "saved")
+        def save_config():
+            raw = env.api.json("GET", f"/Plugins/{PLUGIN_GUID}/Configuration")
+            REPORT.info["plugin_config_json_casing"] = "camelCase" if is_camel(raw) else "PascalCase"
+            set_config(env, **default_config(env))
+            saved_back = env.api.json("GET", f"/Plugins/{PLUGIN_GUID}/Configuration")
+            assert saved_back.get("CliPath") == "/usr/local/bin/proton-drive", f"configuration was not stored: {saved_back.get('CliPath')!r}"
+            return "saved and read back (" + REPORT.info["plugin_config_json_casing"] + ")"
+        check("Save test configuration", save_config)
 
         def cli_check():
             result = env.api.json("POST", "/Protonfin/Check")
@@ -679,8 +738,9 @@ def finish(args, started):
     for note in REPORT.notes:
         lines += ["", "## Notes", "", "```", note, "```"]
     text = "\n".join(lines) + "\n"
-    (out / f"report-{args.abi}-{stamp}.md").write_text(text)
-    (out / f"report-{args.abi}-{stamp}.json").write_text(json.dumps({"info": REPORT.info, "items": REPORT.items}, indent=2))
+    name = f"report-{args.label}" if args.label else f"report-{args.abi}-{stamp}"
+    (out / f"{name}.md").write_text(text)
+    (out / f"{name}.json").write_text(json.dumps({"info": REPORT.info, "items": REPORT.items}, indent=2))
     print("\n" + text, flush=True)
     return 1 if failed else 0
 
