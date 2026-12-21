@@ -235,7 +235,8 @@ def make_remote(env):
     make(remote / "Second Film (2021)" / "Second Film (2021).mkv", 660)
     make(remote / "Extras" / "bonus.mkv", 880)
     (remote / "fail-me.mkv").write_bytes(b"x" * 2048)
-    (remote / "Test Movie (2020)" / "Test Movie (2020).en.srt").write_text("1\n00:00:00,000 --> 00:00:01,000\nHello\n")
+    for language in ("en", "de", "fr", "es"):
+        (remote / "Test Movie (2020)" / f"Test Movie (2020).{language}.srt").write_text("1\n00:00:00,000 --> 00:00:01,000\nHello\n")
 
 
 def default_config(env):
@@ -576,7 +577,7 @@ def main():
             report = run_sync(env)
             elapsed = time.time() - started_sync
             assert elapsed < 15, f"the sync of three small files took {elapsed:.0f}s"
-            assert report["downloaded"] == 3, f"downloaded {report['downloaded']} (expected 2 videos + 1 subtitle)"
+            assert report["downloaded"] == 6, f"downloaded {report['downloaded']} (expected 2 videos + 4 subtitles)"
             assert report["failed"] == 1, f"failed {report['failed']} (expected the fail-me file)"
             blob = json.dumps(report["errors"])
             assert "SUPERSECRET123" not in blob and "LEAKYKEY999" not in blob, "secrets were not redacted in the report"
@@ -588,7 +589,7 @@ def main():
             assert not tmp.exists() or not any(tmp.rglob("*")), "temporary files left behind"
             calls = [line for line in dexec(env, "cat", "/tmp/fake-calls.txt").stdout.split("\n") if line.startswith("download")]
             sizes = [int(line.split()[1]) for line in calls]
-            assert any(size >= 3 for size in sizes), f"downloads were not batched: {calls}"
+            assert any(size >= 4 for size in sizes), f"downloads were not batched: {calls}"
             assert len(calls) <= 3, f"too many CLI download calls: {calls}"
             return f"downloaded {report['downloaded']}, failed {report['failed']} (redacted), took {elapsed:.0f}s, CLI download calls: {len(calls)}"
         check("Mirror sync downloads, excludes, and redacts errors", first_sync)
