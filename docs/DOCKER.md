@@ -66,7 +66,7 @@ Notes:
 1. Download the Linux CLI binary from [Proton](https://proton.me/support/drive-cli) and make it executable.
 2. Mount it into the container, for example `./proton-drive:/usr/local/bin/proton-drive:ro`.
 3. Check that it runs inside the container: `docker compose exec jellyfin proton-drive version`.
-4. In Protonfin choose **Plain file** as the credential store (containers rarely provide a keychain) and add the extra environment variable `HOME=/config/protonfin-home`, so the session lives on a persistent volume. Create that folder and make sure the Jellyfin user can write to it.
+4. In Protonfin choose **Plain file** as the credential store (containers rarely provide a keychain) and set **Where the CLI keeps its cache and session files** to **Plugin data folder**. The session then lives on Jellyfin's persistent config volume. Restrict access to that volume, because the plain file store is not encrypted.
 5. The default mirror folder is inside Jellyfin's data folder, which is normally persistent.
 
 Mirror mode does not need FUSE or extra privileges.

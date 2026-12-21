@@ -88,12 +88,18 @@ public class ProtonfinController : ControllerBase
             }
 
             var authenticated = await client.IsAuthenticatedAsync(cancellationToken).ConfigureAwait(false);
+            var text = authenticated ? "Connected to Proton Drive." : "The CLI is installed but not signed in.";
+            if (Settings.IsOlderThan(version, "0.9.0"))
+            {
+                text += " This CLI is older than 0.9.0. Update it from Proton's download page for the best results.";
+            }
+
             return Ok(new
             {
                 cliFound = true,
                 cliVersion = version,
                 authenticated,
-                message = authenticated ? "Connected to Proton Drive." : "The CLI is installed but not signed in.",
+                message = text,
             });
         }
         catch (CliNotFoundException ex)

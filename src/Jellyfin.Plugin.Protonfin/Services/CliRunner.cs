@@ -71,6 +71,19 @@ public sealed class CliRunner
 
         ProcessEnvironment.Filter(info, config);
 
+        var dataDirectory = Settings.CliDataDirectory(config);
+        if (dataDirectory is not null)
+        {
+            try
+            {
+                Directory.CreateDirectory(dataDirectory);
+                info.Environment["PROTON_DRIVE_CACHE_DIR"] = dataDirectory;
+            }
+            catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException)
+            {
+            }
+        }
+
         var store = (config.CredentialStore ?? string.Empty).Trim();
         if (store == "pass" || store == "unsafe_file")
         {

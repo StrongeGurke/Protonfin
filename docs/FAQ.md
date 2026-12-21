@@ -2,7 +2,7 @@
 
 **Is this official?** No. Protonfin is an independent community project. It is not affiliated with Proton AG, the rclone project, or the Jellyfin project.
 
-**Why does it not stream natively without rclone?** Proton Drive is end-to-end encrypted. Proton's own CLI can only download whole files, and Proton's SDK does not provide a way for third parties to sign in. Stream mode therefore uses rclone, which can read files on demand.
+**Why does it not stream natively without rclone?** Proton Drive is end-to-end encrypted. Proton's own CLI can only download whole files, and Proton's SDK does not provide a way for third parties to sign in. Stream mode therefore uses rclone, which can read files on demand. Proton's SDK recently gained seekable reads for video playback, so native streaming may become possible in the future. See the [roadmap](ROADMAP.md).
 
 **Does it upload or change anything in my Proton Drive?** No. Mirror only downloads, and the Stream mount is read only.
 

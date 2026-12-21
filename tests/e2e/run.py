@@ -242,7 +242,7 @@ def default_config(env):
     return {
         "CliPath": "/usr/local/bin/proton-drive",
         "CredentialStore": "unsafe_file",
-        "ExtraEnvironment": "FAKE_REMOTE=/testremote\nFAKE_ENV_LOG=/tmp/fake-env.txt",
+        "ExtraEnvironment": "FAKE_REMOTE=/testremote\nFAKE_ENV_LOG=/tmp/fake-env.txt\nFAKE_CALL_LOG=/tmp/fake-calls.txt",
         "Mappings": [{"Name": "Movies", "RemotePath": "/my-files/Movies", "Enabled": True}],
         "ExcludePatterns": "Extras",
         "MinFileSizeMb": 0,
@@ -541,6 +541,15 @@ def main():
             return "a missing CLI is reported clearly"
         check("Missing CLI is reported", missing_cli)
 
+        def cli_data_folder():
+            set_config(env, CliDataMode="plugin")
+            env.api.json("POST", "/Protonfin/Check")
+            values = dexec(env, "cat", "/tmp/fake-env.txt.values").stdout.strip()
+            set_config(env, CliDataMode="default")
+            assert values.startswith("PROTON_DRIVE_CACHE_DIR=/config/") and values.endswith("/cli"), f"value: {values!r}"
+            return values
+        check("CLI data folder option", cli_data_folder)
+
         def env_filter():
             keys = dexec(env, "cat", "/tmp/fake-env.txt").stdout.split()
             assert "E2E_SECRET" not in keys, "Jellyfin container secret leaked into the CLI environment"
@@ -577,7 +586,11 @@ def main():
             assert "bonus.mkv" not in files, "excluded file was downloaded"
             tmp = env.work / "config" / "data" / "protonfin" / "library" / ".protonfin-tmp"
             assert not tmp.exists() or not any(tmp.rglob("*")), "temporary files left behind"
-            return f"downloaded {report['downloaded']}, failed {report['failed']} (redacted), took {elapsed:.0f}s"
+            calls = [line for line in dexec(env, "cat", "/tmp/fake-calls.txt").stdout.split("\n") if line.startswith("download")]
+            sizes = [int(line.split()[1]) for line in calls]
+            assert any(size >= 3 for size in sizes), f"downloads were not batched: {calls}"
+            assert len(calls) <= 3, f"too many CLI download calls: {calls}"
+            return f"downloaded {report['downloaded']}, failed {report['failed']} (redacted), took {elapsed:.0f}s, CLI download calls: {len(calls)}"
         check("Mirror sync downloads, excludes, and redacts errors", first_sync)
 
         def second_sync():

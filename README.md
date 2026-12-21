@@ -54,7 +54,7 @@ Both modes are one way (Proton Drive to Jellyfin). Protonfin never uploads or ch
 
 - Jellyfin 12.x or 10.11.x
 - A Proton account with access to Proton Drive
-- For Mirror: the official Proton Drive CLI, see [Proton's CLI page](https://proton.me/support/drive-cli)
+- For Mirror: the official Proton Drive CLI (version 0.9.0 or newer recommended), see [Proton's CLI page](https://proton.me/support/drive-cli)
 - For Stream: [rclone](https://rclone.org) with a configured Proton Drive remote, plus FUSE on the server (Linux: `/dev/fuse` and `fusermount3`; Docker needs extra settings, see [docs/DOCKER.md](docs/DOCKER.md))
 
 ## Installation
@@ -133,7 +133,7 @@ The CLI stores its sign-in session itself. Protonfin never stores your Proton pa
 | pass | Uses the `pass` password manager with GPG. Needs `pass` and `gpg` installed and initialised for the Jellyfin user. |
 | Plain file | Stores the session in an unencrypted file. Easiest on headless servers and containers, but anyone who can read that file can access your Proton Drive. Restrict its permissions. |
 
-You can pass additional environment variables to the CLI on the plugin page, one `NAME=value` per line.
+You can pass additional environment variables to the CLI on the plugin page, one `NAME=value` per line. With the **plugin data folder** option for the CLI data, the cache and (for the plain file store) the session live in one folder managed by the plugin, which is the simplest choice for servers and Docker.
 
 ## Docker
 
@@ -147,6 +147,7 @@ The official Jellyfin image contains neither the Proton Drive CLI, nor rclone, n
 | --- | --- |
 | Path to the proton-drive executable | Full path or a name on the `PATH`. |
 | Credential store | Where the CLI keeps its session. |
+| CLI data folder | Where the CLI keeps its cache and session files: its own default, the plugin data folder (recommended for Docker), or a custom folder. |
 | Extra environment variables | Passed to every CLI call. |
 | Mirror folder | Where files are mirrored. Empty uses a folder inside Jellyfin's data folder. |
 | Folders to mirror | Pairs of local folder name and Proton Drive path. Entries can be disabled without deleting them. |
@@ -158,6 +159,7 @@ The official Jellyfin image contains neither the Proton Drive CLI, nor rclone, n
 | Keep modification time | Sets the original modification time on downloaded files. |
 | Sync after startup | Runs a sync a few minutes after Jellyfin starts. |
 | Pause between requests | Milliseconds to wait between CLI calls. |
+| Batch size | How many files from the same folder are downloaded in one CLI call. Use 1 to download file by file. |
 | Retries | How often a failed download is retried. |
 | Stall timeout | Stops a download that makes no progress for this many minutes. |
 | Maximum mirror size | Stops downloading once the mirror reaches this size (GB). |
@@ -265,6 +267,7 @@ When asking for help, include the Protonfin, Jellyfin, and CLI or rclone version
 - [Privacy](docs/PRIVACY.md)
 - [Architecture](docs/ARCHITECTURE.md)
 - [Docker setup](docs/DOCKER.md)
+- [Roadmap and Proton tooling status](docs/ROADMAP.md)
 - [Testing](docs/TESTING.md)
 
 ## Building from source

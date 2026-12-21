@@ -214,11 +214,12 @@ public sealed class SyncEngine
         var limitBytes = _config.MaxMirrorSizeGb > 0 ? _config.MaxMirrorSizeGb * 1024L * 1024L * 1024L : 0;
         var tracked = manifest.Values.Sum(e => e.Size);
         var limitReported = false;
+        var toDownload = new List<PendingDownload>();
 
         for (var i = 0; i < files.Count; i++)
         {
             cancellationToken.ThrowIfCancellationRequested();
-            progress(files.Count == 0 ? 1 : (double)i / files.Count);
+            progress(files.Count == 0 ? 0.3 : 0.3 * i / files.Count);
 
             var (remote, relative, node) = files[i];
             seen.Add(relative);
@@ -278,24 +279,13 @@ public sealed class SyncEngine
                 continue;
             }
 
-            var ok = await DownloadWithRetryAsync(remote, localPath, node, report, cancellationToken).ConfigureAwait(false);
-            if (ok)
-            {
-                tracked += node.Size ?? 0;
-                manifest[relative] = entry;
-                report.Downloaded++;
-                report.BytesDownloaded += node.Size ?? 0;
-                _manifests.Save(localName, manifest);
-            }
-            else
-            {
-                report.Failed++;
-            }
+            tracked += node.Size ?? 0;
+            toDownload.Add(new PendingDownload(remote, relative, localPath, node, entry));
+        }
 
-            if (_config.RequestDelayMs > 0)
-            {
-                await Task.Delay(_config.RequestDelayMs, cancellationToken).ConfigureAwait(false);
-            }
+        if (toDownload.Count > 0)
+        {
+            await DownloadPendingAsync(toDownload, manifest, localName, report, progress, cancellationToken).ConfigureAwait(false);
         }
 
         if (_config.DeleteRemovedFiles && !dryRun)
@@ -317,6 +307,165 @@ public sealed class SyncEngine
         }
 
         progress(1);
+    }
+
+
+    private sealed record PendingDownload(string Remote, string Relative, string LocalPath, RemoteNode Node, ManifestEntry Entry);
+
+    private static string ParentOf(string remote)
+    {
+        var index = remote.LastIndexOf('/');
+        return index <= 0 ? "/" : remote.Substring(0, index);
+    }
+
+    private void PlaceFile(string source, string localPath, RemoteNode node)
+    {
+        Directory.CreateDirectory(Path.GetDirectoryName(localPath)!);
+        File.Move(source, localPath, true);
+
+        var modified = _config.PreserveModifiedTime ? ListingParser.TryParseStamp(node.Stamp) : null;
+        if (modified is not null)
+        {
+            File.SetLastWriteTimeUtc(localPath, modified.Value);
+        }
+    }
+
+    private void RecordSuccess(PendingDownload item, Dictionary<string, ManifestEntry> manifest, SyncReport report)
+    {
+        manifest[item.Relative] = item.Entry;
+        report.Downloaded++;
+        report.BytesDownloaded += item.Node.Size ?? 0;
+    }
+
+    private async Task DownloadPendingAsync(
+        List<PendingDownload> pending,
+        Dictionary<string, ManifestEntry> manifest,
+        string localName,
+        SyncReport report,
+        Action<double> progress,
+        CancellationToken cancellationToken)
+    {
+        var batchSize = Settings.BatchSize(_config);
+        var total = pending.Count;
+        var done = 0;
+
+        foreach (var group in pending.GroupBy(p => ParentOf(p.Remote)))
+        {
+            foreach (var chunk in group.Chunk(batchSize))
+            {
+                cancellationToken.ThrowIfCancellationRequested();
+                var leftovers = new List<PendingDownload>();
+
+                if (chunk.Length == 1)
+                {
+                    leftovers.AddRange(chunk);
+                }
+                else
+                {
+                    await TryBatchAsync(chunk, leftovers, manifest, report, cancellationToken).ConfigureAwait(false);
+                }
+
+                foreach (var item in leftovers)
+                {
+                    var ok = await DownloadWithRetryAsync(item.Remote, item.LocalPath, item.Node, report, cancellationToken).ConfigureAwait(false);
+                    if (ok)
+                    {
+                        RecordSuccess(item, manifest, report);
+                    }
+                    else
+                    {
+                        report.Failed++;
+                    }
+                }
+
+                _manifests.Save(localName, manifest);
+                done += chunk.Length;
+                progress(0.3 + (0.7 * done / total));
+
+                if (_config.RequestDelayMs > 0)
+                {
+                    await Task.Delay(_config.RequestDelayMs, cancellationToken).ConfigureAwait(false);
+                }
+            }
+        }
+    }
+
+    private async Task TryBatchAsync(
+        PendingDownload[] chunk,
+        List<PendingDownload> leftovers,
+        Dictionary<string, ManifestEntry> manifest,
+        SyncReport report,
+        CancellationToken cancellationToken)
+    {
+        var temp = Path.Combine(_mirrorRoot, ".protonfin-tmp", Guid.NewGuid().ToString("N"));
+        try
+        {
+            Directory.CreateDirectory(temp);
+            _log($"Downloading {chunk.Length} files from {ParentOf(chunk[0].Remote)}");
+
+            try
+            {
+                await _client
+                    .DownloadBatchAsync(chunk.Select(c => c.Remote).ToList(), temp, TimeSpan.FromMinutes(Math.Max(0, _config.StallTimeoutMinutes)), cancellationToken)
+                    .ConfigureAwait(false);
+            }
+            catch (Exception ex) when (ex is InvalidOperationException || ex is CliStalledException || ex is TimeoutException)
+            {
+                _log("The batch had problems, checking each file: " + ex.Message.Split('\n')[0]);
+            }
+
+            foreach (var item in chunk)
+            {
+                var produced = FindProduced(temp, item);
+                if (produced is null)
+                {
+                    leftovers.Add(item);
+                    continue;
+                }
+
+                try
+                {
+                    PlaceFile(produced, item.LocalPath, item.Node);
+                    RecordSuccess(item, manifest, report);
+                }
+                catch (IOException ex)
+                {
+                    _logger.LogWarning(ex, "Protonfin file system error while placing {Remote}", item.Remote);
+                    Fail(report, $"File system error for {item.Remote}: {ex.Message}");
+                    report.Failed++;
+                }
+            }
+        }
+        finally
+        {
+            TryDeleteDirectory(temp);
+        }
+    }
+
+    private static string? FindProduced(string temp, PendingDownload item)
+    {
+        foreach (var name in new[] { item.Node.Name, Path.GetFileName(item.Relative) })
+        {
+            if (string.IsNullOrEmpty(name) || Path.GetFileName(name) != name)
+            {
+                continue;
+            }
+
+            var path = Path.Combine(temp, name);
+            if (!File.Exists(path))
+            {
+                continue;
+            }
+
+            if (item.Node.Size is not null && new FileInfo(path).Length != item.Node.Size.Value)
+            {
+                return null;
+            }
+
+            return path;
+        }
+
+        return null;
     }
 
     private async Task<bool> DownloadWithRetryAsync(
@@ -352,15 +501,7 @@ public sealed class SyncEngine
                     throw new InvalidOperationException($"Size mismatch for {remote}: expected {node.Size.Value} bytes, got {file.Length}.");
                 }
 
-                Directory.CreateDirectory(Path.GetDirectoryName(localPath)!);
-                File.Move(file.FullName, localPath, true);
-
-                var modified = _config.PreserveModifiedTime ? ListingParser.TryParseStamp(node.Stamp) : null;
-                if (modified is not null)
-                {
-                    File.SetLastWriteTimeUtc(localPath, modified.Value);
-                }
-
+                PlaceFile(file.FullName, localPath, node);
                 return true;
             }
             catch (OperationCanceledException)

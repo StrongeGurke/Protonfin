@@ -92,6 +92,26 @@ public sealed class ProtonDriveClient
         }
     }
 
+    public async Task DownloadBatchAsync(
+        IReadOnlyList<string> remoteFiles,
+        string targetDirectory,
+        TimeSpan stallTimeout,
+        CancellationToken cancellationToken)
+    {
+        var arguments = new List<string> { "filesystem", "download", "-j" };
+        arguments.AddRange(remoteFiles);
+        arguments.Add(targetDirectory);
+
+        var result = await _runner
+            .RunAsync(arguments, TimeSpan.FromHours(24), cancellationToken, () => DirectorySize(targetDirectory), stallTimeout)
+            .ConfigureAwait(false);
+
+        if (result.ExitCode != 0)
+        {
+            throw new InvalidOperationException(Describe(result, "Batch download reported failures"));
+        }
+    }
+
     public static string Describe(CliResult result, string prefix)
     {
         var detail = (result.StdErr + "\n" + result.StdOut).Trim();

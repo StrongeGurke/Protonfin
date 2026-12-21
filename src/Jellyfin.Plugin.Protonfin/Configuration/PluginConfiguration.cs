@@ -46,6 +46,12 @@ public class PluginConfiguration : BasePluginConfiguration
 
     public int DownloadRetries { get; set; } = 2;
 
+    public int DownloadBatchSize { get; set; } = 25;
+
+    public string CliDataMode { get; set; } = "default";
+
+    public string CliDataDirectory { get; set; } = string.Empty;
+
     public bool SyncOnStartup { get; set; }
 
     public int StartupSyncDelayMinutes { get; set; } = 5;

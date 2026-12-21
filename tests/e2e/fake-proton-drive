@@ -1,7 +1,10 @@
 #!/usr/bin/env bash
 set -u
 if [ "${1:-}" = "version" ] || [ "${1:-}" = "--version" ]; then
-  if [ -n "${FAKE_ENV_LOG:-}" ]; then env | cut -d= -f1 | sort > "$FAKE_ENV_LOG"; fi
+  if [ -n "${FAKE_ENV_LOG:-}" ]; then
+    env | cut -d= -f1 | sort > "$FAKE_ENV_LOG"
+    env | grep -E '^PROTON_DRIVE_CACHE_DIR=' > "$FAKE_ENV_LOG.values" || true
+  fi
   echo "proton-drive 0.9.0-fake"
   exit 0
 fi
@@ -42,13 +45,35 @@ if [ "${1:-}" = "filesystem" ] && [ "${2:-}" = "list" ]; then
   exit 0
 fi
 if [ "${1:-}" = "filesystem" ] && [ "${2:-}" = "download" ]; then
-  src="$FAKE_REMOTE$3"
-  dst="$4"
-  case "$src" in
-    *fail-me*) echo "request failed token=SUPERSECRET123 see https://example.invalid/x?key=LEAKYKEY999" >&2; exit 1 ;;
-  esac
-  if [ ! -f "$src" ]; then echo "file not found" >&2; exit 1; fi
-  cp "$src" "$dst/$(basename "$src")"
+  shift 2
+  args=()
+  for a in "$@"; do
+    case "$a" in -j|--json) ;; *) args+=("$a") ;; esac
+  done
+  count=${#args[@]}
+  dst="${args[$((count-1))]}"
+  if [ -n "${FAKE_CALL_LOG:-}" ]; then echo "download $((count-1))" >> "$FAKE_CALL_LOG"; fi
+  ok=0
+  failed=0
+  for ((i=0; i<count-1; i++)); do
+    src="$FAKE_REMOTE${args[$i]}"
+    case "$src" in
+      *fail-me*)
+        echo "request failed token=SUPERSECRET123 see https://example.invalid/x?key=LEAKYKEY999" >&2
+        failed=$((failed+1))
+        continue
+        ;;
+    esac
+    if [ -f "$src" ]; then
+      cp "$src" "$dst/$(basename "$src")"
+      ok=$((ok+1))
+    else
+      echo "file not found" >&2
+      failed=$((failed+1))
+    fi
+  done
+  printf '{"transferredItems":%s,"transferredBytes":0,"skippedItems":0,"failedItems":%s,"failures":[]}\n' "$ok" "$failed"
+  if [ "$failed" -ne 0 ]; then exit 1; fi
   exit 0
 fi
 echo "unsupported: $*" >&2

@@ -2,6 +2,13 @@
 
 All notable changes to this project are documented here.
 
+## [0.4.0] - Beta
+
+- Much faster mirroring: files from the same Proton Drive folder are downloaded in one Proton Drive CLI call instead of one call per file. Failed files are retried one by one. The batch size is configurable.
+- New option for where the Proton Drive CLI keeps its cache and session files (CLI default, plugin data folder, or a custom folder). The plugin data folder makes Docker setups simpler because everything stays on one persistent volume.
+- The CLI check now recommends version 0.9.0 or newer.
+- Documentation: current status of the Proton Drive CLI and SDK, and what it means for streaming (see docs/ROADMAP.md).
+
 ## [0.3.2] - Beta
 
 - Fixed: every download took up to 5 seconds longer than needed because the watchdog kept running after the Proton Drive CLI had finished. Small files, subtitles, and artwork now download without that delay.
