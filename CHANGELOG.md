@@ -2,6 +2,21 @@
 
 All notable changes to this project are documented here.
 
+## [1.0.0]
+
+First stable release. Native streaming is now the recommended way.
+
+- New guided setup in four steps, in German and English, with a new design.
+- One click installation of the bridge with a checksum pinned in the plugin; it is updated together with the plugin.
+- Folders are added to existing or new libraries from the plugin page, with cloud friendly options.
+- Duration, resolution and tracks are read after each update.
+- Watch history, favorites, date added and collections can be migrated from mounted or downloaded folders.
+- Music streams natively.
+- The next episode is preloaded while one plays.
+- Faster bridge: open readers are reused between blocks, more read ahead.
+- Speed test on the plugin page.
+- Mirror and the rclone mount moved to "Other modes (not recommended)".
+
 ## [0.5.0] - Beta
 
 - New Native mode: plays directly from Proton Drive through the Protonfin bridge, a small local service built on Proton's own Drive SDK and the sign-in code of the official CLI. No rclone, no FUSE, no full downloads.

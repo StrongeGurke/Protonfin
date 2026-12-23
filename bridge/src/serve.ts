@@ -26,8 +26,8 @@ export async function serve(createBackend: () => Promise<Backend>, version: stri
         hostname: process.env.PROTONFIN_HOST || '127.0.0.1',
         port: number('PROTONFIN_PORT', 8765, 0, 65535),
         cacheBytes: number('PROTONFIN_CACHE_MB', 256, 32, 4096) * 1024 * 1024,
-        readAhead: number('PROTONFIN_READ_AHEAD', 4, 0, 32),
-        parallel: number('PROTONFIN_PARALLEL', 4, 1, 5),
+        readAhead: number('PROTONFIN_READ_AHEAD', 8, 0, 32),
+        parallel: number('PROTONFIN_PARALLEL', 5, 1, 5),
         retries: 2,
     });
     console.log(`Protonfin bridge ${version} listening on ${server.hostname}:${server.port}`);

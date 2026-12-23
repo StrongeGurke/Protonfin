@@ -9,6 +9,7 @@ permissions:
 
 jobs:
   build:
+    needs: bridge
     runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:
@@ -28,8 +29,15 @@ jobs:
       - name: Read version
         id: version
         run: echo "value=${GITHUB_REF_NAME#v}" >> "$GITHUB_OUTPUT"
+      - uses: actions/download-artifact@v8
+        with:
+          name: dist-bridge
+          path: bridge-dist
       - name: Publish
-        run: dotnet publish src/Jellyfin.Plugin.Protonfin -c Release -p:JellyfinAbi=${{ matrix.abi }} -p:PluginBaseVersion=${{ steps.version.outputs.value }} -o publish
+        run: |
+          x64=$(sha256sum bridge-dist/protonfin-bridge-linux-x64-baseline | cut -d' ' -f1)
+          arm64=$(sha256sum bridge-dist/protonfin-bridge-linux-arm64 | cut -d' ' -f1)
+          dotnet publish src/Jellyfin.Plugin.Protonfin -c Release -p:JellyfinAbi=${{ matrix.abi }} -p:PluginBaseVersion=${{ steps.version.outputs.value }} -p:BridgeSha256X64="$x64" -p:BridgeSha256Arm64="$arm64" -o publish
       - name: Package
         run: python3 tools/package.py build --abi "${{ matrix.abi }}" --publish-dir publish --version "${{ steps.version.outputs.value }}" --out dist --changelog "Release ${{ steps.version.outputs.value }}"
       - uses: actions/upload-artifact@v7
@@ -80,7 +88,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release create "$GITHUB_REF_NAME" dist/*.zip dist/protonfin-bridge-* dist/LICENSE.proton-drive-sdk.md dist/SHA256SUMS.txt --repo "$GITHUB_REPOSITORY" --title "$GITHUB_REF_NAME" --generate-notes --prerelease
+          gh release create "$GITHUB_REF_NAME" dist/*.zip dist/protonfin-bridge-* dist/LICENSE.proton-drive-sdk.md dist/SHA256SUMS.txt --repo "$GITHUB_REPOSITORY" --title "$GITHUB_REF_NAME" --generate-notes
       - name: Update plugin repository manifest
         run: |
           python3 tools/package.py manifest --manifest manifest.json dist/*.zip.json

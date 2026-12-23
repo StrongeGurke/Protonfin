@@ -9,14 +9,26 @@ import { type NodeEntity, NodeType } from '@protontech/drive-sdk';
 import { getName, PathType } from '../cli';
 import { init } from '../init';
 import { type Backend, BadRequestError, type Entry, type FileInfo, type LoginState, NotFoundError } from './backend';
+import { ReaderPool } from './pool';
 
 declare const APP_VERSION: string;
 declare const SDK_VERSION: string;
 
 type Session = Awaited<ReturnType<typeof init>>;
 
+interface Reader {
+    stream: {
+        seek(position: number): Promise<void>;
+        read(length: number): Promise<{ value: Uint8Array }>;
+    };
+    close(): void;
+}
+
 export class ProtonBackend implements Backend {
     private login: LoginState = { state: 'idle', url: null, message: null };
+
+    // The SDK allows five downloads at a time, and every idle reader keeps one of them.
+    private readonly readers = new ReaderPool<Reader>(5);
 
     private constructor(private readonly session: Session) {}
 
@@ -67,6 +79,7 @@ export class ProtonBackend implements Backend {
     }
 
     async logout() {
+        this.readers.clear();
         await this.session.auth.logout();
         await this.session.clearCaches();
         this.login = { state: 'idle', url: null, message: null };
@@ -100,13 +113,26 @@ export class ProtonBackend implements Backend {
     }
 
     async read(id: string, offset: number, length: number): Promise<Uint8Array> {
-        // One downloader per block. Aborting its signal afterwards returns the SDK's download slot,
-        // also when reading failed.
+        const { revision } = await this.stat(id);
+        const reader = await this.readers.acquire(revision, () => this.openReader(id));
+        let ok = false;
+        try {
+            await reader.value.stream.seek(offset);
+            const { value } = await reader.value.stream.read(length);
+            ok = true;
+            return value;
+        } finally {
+            this.readers.release(reader, ok);
+        }
+    }
+
+    /** Opening costs extra requests and key decryption, so readers are kept for the following blocks. */
+    private async openReader(id: string): Promise<Reader> {
+        // Aborting the signal returns the SDK's download slot, also when reading failed.
         const abort = new AbortController();
         const downloader = await this.session.sdk.getFileDownloader(id, abort.signal);
-        let stream: ReturnType<typeof downloader.getSeekableStream>;
         try {
-            stream = downloader.getSeekableStream();
+            return { stream: downloader.getSeekableStream(), close: () => abort.abort() };
         } catch (error) {
             // Very old uploads have no block sizes. Starting an aborted download frees the slot.
             abort.abort();
@@ -115,16 +141,10 @@ export class ProtonBackend implements Backend {
                 `This file cannot be streamed, upload it again: ${error instanceof Error ? error.message : error}`,
             );
         }
-        try {
-            await stream.seek(offset);
-            const { value } = await stream.read(length);
-            return value;
-        } finally {
-            abort.abort();
-        }
     }
 
     async dispose() {
+        this.readers.clear();
         await this.session.dispose();
     }
 }

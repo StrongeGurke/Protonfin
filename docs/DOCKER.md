@@ -4,7 +4,7 @@ The official Jellyfin image contains neither the Proton Drive CLI, nor rclone, n
 
 ## Native mode
 
-Works with the official Jellyfin image (glibc based). No FUSE and no extra privileges are needed. Put the bridge on the config volume, for example `./config/protonfin-bridge`, make it executable, and enter `/config/protonfin-bridge` on the plugin page.
+Works with the official Jellyfin image (glibc based). No FUSE and no extra privileges are needed. Click **Install now** on the plugin page; the bridge is stored in the plugin data folder on the config volume.
 
 ## Stream mode (rclone)
 

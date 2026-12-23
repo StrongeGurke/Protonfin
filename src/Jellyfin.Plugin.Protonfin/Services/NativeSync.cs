@@ -10,9 +10,10 @@ public sealed class NativeSync
 {
     private const long MaxSidecarBytes = 32 * 1024 * 1024;
 
-    private static readonly HashSet<string> Videos = new(StringComparer.OrdinalIgnoreCase)
+    private static readonly HashSet<string> Media = new(StringComparer.OrdinalIgnoreCase)
     {
         "mkv", "mp4", "m4v", "avi", "mov", "wmv", "ts", "m2ts", "webm", "mpg", "mpeg",
+        "mp3", "flac", "m4a", "m4b", "aac", "ogg", "opus", "wav",
     };
 
     private static readonly HashSet<string> Sidecars = new(StringComparer.OrdinalIgnoreCase)
@@ -139,7 +140,7 @@ public sealed class NativeSync
                     }
 
                     var extension = Path.GetExtension(safe).TrimStart('.');
-                    var video = Videos.Contains(extension);
+                    var video = Media.Contains(extension);
                     if (!video && !Sidecars.Contains(extension))
                     {
                         skippedOther++;
@@ -178,7 +179,7 @@ public sealed class NativeSync
 
             if (skippedOther > 0)
             {
-                Warn(report, $"{name}: {skippedOther} file(s) are neither video nor subtitle, NFO or image. Use Mirror for music.");
+                Warn(report, $"{name}: {skippedOther} file(s) are not media, subtitle, NFO or image files and were left out.");
             }
 
             if (complete)

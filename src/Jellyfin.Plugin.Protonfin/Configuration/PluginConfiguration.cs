@@ -70,7 +70,9 @@ public class PluginConfiguration : BasePluginConfiguration
 
     public int NativeCacheMb { get; set; } = 256;
 
-    public int NativeReadAhead { get; set; } = 4;
+    public int NativeReadAhead { get; set; } = 8;
+
+    public bool PreloadNextEpisode { get; set; } = true;
 
     public bool StreamEnabled { get; set; }
 
@@ -120,7 +122,7 @@ public class PluginConfiguration : BasePluginConfiguration
 
     public string UiDensity { get; set; } = "comfortable";
 
-    public int UiRadius { get; set; } = 6;
+    public int UiRadius { get; set; } = 12;
 
     public bool UiShowHelp { get; set; } = true;
 
@@ -134,7 +136,9 @@ public class PluginConfiguration : BasePluginConfiguration
 
     public string UiLayout { get; set; } = "tabs";
 
-    public string UiDefaultTab { get; set; } = "overview";
+    public string UiDefaultTab { get; set; } = "home";
+
+    public string UiLanguage { get; set; } = "auto";
 
     public int UiRefreshSeconds { get; set; } = 2;
 

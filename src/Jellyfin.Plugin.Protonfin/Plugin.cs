@@ -25,7 +25,7 @@ public class Plugin : BasePlugin<PluginConfiguration>, IHasWebPages
 
     public override Guid Id => PluginId;
 
-    public override string Description => "Beta. Brings Proton Drive into Jellyfin with native streaming through the Proton Drive SDK, mirroring, or an rclone mount.";
+    public override string Description => "Streams Proton Drive natively in Jellyfin through the Proton Drive SDK.";
 
     public string DefaultMirrorRoot => Path.Combine(_applicationPaths.DataPath, "protonfin", "library");
 

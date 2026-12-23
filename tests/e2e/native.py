@@ -56,7 +56,12 @@ def make_media(env):
     make(movies / "Long Film (2021)" / "Long Film (2021).mkv", 120, ["-pix_fmt", "yuv420p", "-b:v", "1500k", "-minrate", "1500k",
                                                               "-maxrate", "1500k", "-bufsize", "3000k", "-x264-params", "nal-hrd=cbr"])
     (movies / "Test Movie (2020)" / "Test Movie (2020).en.srt").write_text("1\n00:00:00,000 --> 00:00:01,000\nHello\n")
-    (movies / "Long Film (2021)" / "soundtrack.mp3").write_bytes(b"x" * 100)
+    (movies / "Long Film (2021)" / "notes.txt").write_bytes(b"x" * 100)
+    album = env.work / "remote" / "Music" / "Test Artist" / "Test Album"
+    album.mkdir(parents=True, exist_ok=True)
+    sh(["docker", "run", "--rm", "--label", f"{PREFIX}=1", "--entrypoint", FFMPEG, "-v", f"{album}:/out", env.image,
+        "-y", "-loglevel", "error", "-f", "lavfi", "-i", "sine=duration=8", "-metadata", "artist=Test Artist",
+        "-metadata", "album=Test Album", "-metadata", "title=Test Song", "/out/01 - Test Song.flac"], timeout=300, check_rc=True)
 
 
 def digest(data):
@@ -153,7 +158,7 @@ def main():
             set_config(env, NativeEnabled=True, BridgePath="/opt/bridge/protonfin-bridge", EnvironmentMode="inherit",
                        RefreshLibrariesAfterSync=True, NativeReadAhead=4,
                        Mappings=[{"Name": "Movies", "RemotePath": "/my-files/Movies", "Enabled": True}])
-            s = wait_for(lambda: (lambda x: x.get("running") and x)(status()), 60, 2, "the bridge")
+            s = wait_for(lambda: (lambda x: x.get("running") and x.get("signedIn") and x)(status()), 60, 2, "the bridge")
             assert s.get("signedIn"), s
             listing = env.api.json("GET", "/Protonfin/Native/Browse?path=/my-files/Movies")
             assert len(listing["entries"]) == 2, listing
@@ -187,14 +192,87 @@ def main():
             return finish(args)
 
         def indexed():
-            body = {"LibraryOptions": {"PathInfos": [{"Path": f"{native_root}/Movies"}], "EnableRealtimeMonitor": False,
-                                       "EnableTrickplayImageExtraction": False, "ExtractChapterImagesDuringLibraryScan": False}}
-            code, _, payload = env.api.request("POST", "/Library/VirtualFolders?name=Proton&collectionType=movies&refreshLibrary=true", body)
-            assert code in (200, 204), payload[:200]
+            env.api.json("POST", "/Protonfin/Native/Libraries?folder=Movies&library=Proton&type=movies")
             found = wait_for(lambda: len(movies()) == 2 and movies(), 240, 5, "both movies")
+            listing = env.api.json("GET", "/Protonfin/Native/Libraries")
+            assert listing["folders"][0]["library"] == "Proton", listing
             return ", ".join(sorted(found))
-        if not check("Jellyfin indexes the movies", indexed):
+        if not check("One call adds the folder as a library", indexed):
             return finish(args)
+
+        def media_info():
+            def ready():
+                data = env.api.json("GET", f"/Items?userId={env.user_id}&Recursive=true&IncludeItemTypes=Movie")["Items"]
+                return len(data) == 2 and all(i.get("RunTimeTicks", 0) > 0 for i in data) and data
+            data = wait_for(ready, 180, 3, "durations without playing")
+            return ", ".join(f"{i['RunTimeTicks'] // 10_000_000}s" for i in data)
+        check("Duration and tracks are known before first play", media_info)
+
+        def migration():
+            body = {"LibraryOptions": {"PathInfos": [{"Path": "/remote/Movies"}], "EnableRealtimeMonitor": False,
+                                       "EnableTrickplayImageExtraction": False}}
+            code, _, payload = env.api.request("POST", "/Library/VirtualFolders?name=Old&collectionType=movies&refreshLibrary=true", body)
+            assert code in (200, 204), payload[:200]
+
+            def both():
+                data = env.api.json("GET", f"/Items?userId={env.user_id}&Recursive=true&IncludeItemTypes=Movie&Fields=Path")["Items"]
+                old = [i for i in data if i["Path"].startswith("/remote/") and "Test Movie" in i["Path"]]
+                new = [i for i in data if i["Path"].startswith(native_root) and "Test Movie" in i["Path"]]
+                return len(data) >= 4 and old and new and (old[0], new[0])
+            old, new = wait_for(both, 240, 5, "old and new items")
+            env.api.json("POST", f"/UserItems/{old['Id']}/UserData?userId={env.user_id}", {"Played": True, "IsFavorite": True, "PlayCount": 3})
+            box = env.api.json("POST", f"/Collections?name=Box&ids={old['Id']}")
+            wait_for(lambda: env.api.json("GET", f"/Items?userId={env.user_id}&ParentId={box['Id']}")["Items"], 60, 2, "the collection")
+            query = "/Protonfin/Native/Migrate?oldFolder=/remote/Movies&folder=Movies&apply="
+            preview = wait_for(lambda: (lambda p: p["collections"] and p)(env.api.json("POST", query + "false")), 60, 2, "the collection in the preview")
+            assert preview["matched"] == 2 and preview["watchStates"] >= 1 and preview["collections"] == 1 and not preview["unmatched"], preview
+            done = env.api.json("POST", query + "true")
+            assert done["applied"], done
+            item = env.api.json("GET", f"/Items/{new['Id']}?userId={env.user_id}")
+            data = item["UserData"]
+            assert data["Played"] and data["IsFavorite"], data
+            members = env.api.json("GET", f"/Items?userId={env.user_id}&ParentId={box['Id']}")["Items"]
+            assert [m["Id"] for m in members] == [new["Id"]], f"members {[m['Id'][:6] for m in members]} old {old['Id'][:6]} new {new['Id'][:6]}"
+            code, _, _ = env.api.request("DELETE", "/Library/VirtualFolders?name=Old&refreshLibrary=true")
+            assert code in (200, 204)
+            wait_for(lambda: len(movies()) == 2 and all(i["Path"].startswith(native_root) for i in movies().values()), 180, 5, "old library gone")
+            data = env.api.json("GET", f"/Items/{new['Id']}?userId={env.user_id}")["UserData"]
+            assert data["Played"] and data["IsFavorite"], f"lost after removing the old library: {data}"
+            assert (env.work / "remote" / "Movies" / "Test Movie (2020)" / "Test Movie (2020).mp4").exists()
+            return "watched, favorite and collection moved; old library removed, files untouched"
+        check("History is migrated from an old library", migration)
+
+        def music():
+            set_config(env, Mappings=[{"Name": "Movies", "RemotePath": "/my-files/Movies", "Enabled": True},
+                                      {"Name": "Music", "RemotePath": "/my-files/Music", "Enabled": True}])
+            report = update()
+            assert report["failed"] == 0 and report["added"] == 1, report
+            env.api.json("POST", "/Protonfin/Native/Libraries?folder=Music&library=Songs&type=music")
+
+            def song():
+                data = env.api.json("GET", f"/Items?userId={env.user_id}&Recursive=true&IncludeItemTypes=Audio&Fields=Path")["Items"]
+                return data and data[0].get("RunTimeTicks", 0) > 0 and data[0]
+            item = wait_for(song, 180, 3, "the song with its duration")
+            code, _, body = env.api.request("GET", f"/Audio/{item['Id']}/stream?static=true&mediaSourceId={item['Id']}", timeout=120)
+            original = (env.work / "remote" / "Music" / "Test Artist" / "Test Album" / "01 - Test Song.flac").read_bytes()
+            assert code == 200 and digest(body) == digest(original), f"{code}, {len(body)} of {len(original)} bytes"
+            code, headers, part = env.api.request("GET", f"/Audio/{item['Id']}/stream?static=true&mediaSourceId={item['Id']}",
+                                                  headers={"Range": "bytes=1000-1999"}, timeout=120)
+            assert code == 206 and part == original[1000:2000], f"range: {code}"
+            code, _, body = env.api.request("GET", f"/Audio/{item['Id']}/universal?userId={env.user_id}&container=flac&audioCodec=aac"
+                                            "&transcodingContainer=ts&transcodingProtocol=hls&deviceId=e2e", timeout=120)
+            assert code == 200 and digest(body) == digest(original), f"universal: {code}, {len(body)} bytes {body[:80]!r}"
+            album = item.get("Album")
+            set_config(env, Mappings=[{"Name": "Movies", "RemotePath": "/my-files/Movies", "Enabled": True}])
+            env.api.request("DELETE", "/Library/VirtualFolders?name=Songs&refreshLibrary=false")
+            return f"{item['Name']!r}, album {album!r}, byte identical"
+        check("Music streams too", music)
+
+        def speed():
+            result = env.api.json("POST", "/Protonfin/Native/SpeedTest", timeout=180)
+            assert result["bytes"] > 0, result
+            return f"{result['bytes']} bytes, {result['megabitPerSecond']} Mbit/s"
+        check("Speed test", speed)
 
         def playback_info():
             item = movie("Test Movie")
@@ -300,6 +378,8 @@ def main():
         return finish(args)
     finally:
         if args.keep:
+            (env.work / "kept.json").write_text(json.dumps({"url": env.api.base, "user": "e2eadmin", "password": env.admin_pw}))
+            os.chmod(env.work / "kept.json", 0o600)
             print(f"Kept {env.container} and {env.work}")
         else:
             sh(["docker", "rm", "-f", env.container], timeout=120)

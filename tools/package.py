@@ -15,11 +15,11 @@ ABIS = {
     "12": {"target_abi": "12.0.0.0", "revision": 1},
 }
 IMAGE_URL = "https://raw.githubusercontent.com/StrongeGurke/Protonfin/main/assets/icon.png"
-OVERVIEW = "Beta: use Proton Drive in Jellyfin by mirroring or streaming it."
+OVERVIEW = "Watch your Proton Drive in Jellyfin, streamed natively in original quality."
 DESCRIPTION = (
-    "Beta. Protonfin brings Proton Drive into Jellyfin. Mirror mode downloads the folders you choose with the official "
-    "Proton Drive CLI. Stream mode mounts Proton Drive through rclone so Jellyfin plays directly from the cloud, with an "
-    "optional local cache. Unofficial third-party plugin, not affiliated with or endorsed by Proton AG, rclone, or the Jellyfin project."
+    "Streams films, series and music from Proton Drive natively through Proton's Drive SDK, without downloading them. "
+    "Guided setup on one page. Unofficial third-party plugin, not affiliated with or endorsed by Proton AG or the Jellyfin project. "
+    "For personal, non-commercial use."
 )
 
 

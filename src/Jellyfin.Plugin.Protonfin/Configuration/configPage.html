@@ -6,123 +6,188 @@
 </head>
 <body>
 <div id="ProtonfinConfigPage" data-role="page" class="page type-interior pluginConfigurationPage" data-require="emby-input,emby-button,emby-select,emby-checkbox,emby-textarea">
+
     <style>
-        #ProtonfinConfigPage .pf-root { --pf-accent: #00a4dc; --pf-radius: 6px; --pf-log-size: 12px; --pf-gap: 1.2em; --pf-bg: transparent; --pf-fg: inherit; --pf-card: rgba(128,128,128,0.12); --pf-border: rgba(128,128,128,0.35); padding-bottom: 5em; background: var(--pf-bg); color: var(--pf-fg); }
-        #ProtonfinConfigPage .pf-root.pf-light { --pf-bg: #ffffff; --pf-fg: #1c1c1c; --pf-card: #f3f3f6; --pf-border: #d4d4dc; padding: 1em; border-radius: var(--pf-radius); }
-        #ProtonfinConfigPage .pf-root.pf-dark { --pf-bg: #101014; --pf-fg: #ececf1; --pf-card: #1b1b22; --pf-border: #36363f; padding: 1em; border-radius: var(--pf-radius); }
+        #ProtonfinConfigPage .pf-root { --pf-accent: #6d4aff; --pf-accent2: #b84cff; --pf-ok: #1ea885; --pf-warn: #e8a317; --pf-err: #e5484d; --pf-radius: 12px; --pf-log-size: 12px; --pf-gap: 1.1em; --pf-fg: inherit; --pf-card: rgba(140,130,190,0.10); --pf-border: rgba(140,130,190,0.28); max-width: 62em; margin: 0 auto; padding-bottom: 5em; color: var(--pf-fg); }
+        #ProtonfinConfigPage .pf-root.pf-light { --pf-fg: #1c1b24; --pf-card: #f5f4fb; --pf-border: #dcd9ee; background: #fff; padding: 1em 1em 5em; border-radius: var(--pf-radius); }
+        #ProtonfinConfigPage .pf-root.pf-dark { --pf-fg: #ececf4; --pf-card: #1c1b29; --pf-border: #35334a; background: #12111a; padding: 1em 1em 5em; border-radius: var(--pf-radius); }
         #ProtonfinConfigPage .pf-root.pf-compact { --pf-gap: 0.6em; }
-        #ProtonfinConfigPage .pf-title { display: flex; align-items: center; gap: 0.6em; flex-wrap: wrap; }
-        #ProtonfinConfigPage .pf-beta { font-size: 0.45em; border: 1px solid currentColor; border-radius: 4px; padding: 0 6px; opacity: 0.85; }
-        #ProtonfinConfigPage .pf-notice { border: 1px solid var(--pf-border); border-left: 4px solid var(--pf-accent); border-radius: var(--pf-radius); background: var(--pf-card); padding: 0.6em 1em; margin: 0.8em 0 1.2em; }
-        #ProtonfinConfigPage .pf-notice p { margin: 0.4em 0; }
-        #ProtonfinConfigPage .pf-tabs { display: flex; flex-wrap: wrap; gap: 0.3em; border-bottom: 1px solid var(--pf-border); margin-bottom: 1.2em; }
-        #ProtonfinConfigPage .pf-tab { background: transparent; color: inherit; border: 0; border-bottom: 3px solid transparent; padding: 0.7em 1em; cursor: pointer; font: inherit; opacity: 0.75; }
-        #ProtonfinConfigPage .pf-tab:hover { opacity: 1; }
-        #ProtonfinConfigPage .pf-tab[aria-selected="true"] { opacity: 1; border-bottom-color: var(--pf-accent); font-weight: 600; }
+        #ProtonfinConfigPage #ProtonfinForm { max-width: none; }
+        #ProtonfinConfigPage .pf-savebar.pf-hidden { display: none; }
+        #ProtonfinConfigPage .pf-hero { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 1em; padding: 1.3em 1.5em; border-radius: var(--pf-radius); background: linear-gradient(120deg, var(--pf-accent), var(--pf-accent2)); color: #fff; }
+        #ProtonfinConfigPage .pf-hero h1 { margin: 0; font-size: 1.9em; color: #fff; }
+        #ProtonfinConfigPage .pf-hero p { margin: 0.2em 0 0; opacity: 0.92; }
+        #ProtonfinConfigPage .pf-state { background: rgba(255,255,255,0.18); border: 1px solid rgba(255,255,255,0.45); border-radius: 99px; padding: 0.45em 1.1em; font-weight: 600; white-space: nowrap; }
+        #ProtonfinConfigPage .pf-state::before { content: ""; display: inline-block; width: 0.65em; height: 0.65em; border-radius: 50%; background: #ffd66b; margin-right: 0.55em; }
+        #ProtonfinConfigPage .pf-state.pf-ok::before { background: #7dffd2; }
+        #ProtonfinConfigPage .pf-state.pf-err::before { background: #ff8a8e; }
+        #ProtonfinConfigPage .pf-tabs { display: flex; flex-wrap: wrap; gap: 0.4em; margin: 1.1em 0; }
+        #ProtonfinConfigPage .pf-tab { background: var(--pf-card); color: inherit; border: 1px solid var(--pf-border); border-radius: 99px; padding: 0.55em 1.2em; cursor: pointer; font: inherit; }
+        #ProtonfinConfigPage .pf-tab[aria-selected="true"] { background: var(--pf-accent); border-color: var(--pf-accent); color: #fff; font-weight: 600; }
+        #ProtonfinConfigPage .pf-tab:focus-visible, #ProtonfinConfigPage .pf-btn:focus-visible, #ProtonfinConfigPage a:focus-visible, #ProtonfinConfigPage summary:focus-visible { outline: 3px solid var(--pf-accent2); outline-offset: 2px; }
         #ProtonfinConfigPage .pf-panel { display: none; }
-        #ProtonfinConfigPage .pf-panel.pf-active { display: block; }
-        #ProtonfinConfigPage .pf-stacked .pf-panel { display: block; margin-bottom: 2.5em; }
+        #ProtonfinConfigPage .pf-panel.pf-active, #ProtonfinConfigPage .pf-stacked .pf-panel { display: block; }
         #ProtonfinConfigPage .pf-stacked .pf-tabs { display: none; }
         #ProtonfinConfigPage .pf-paneltitle { display: none; }
-        #ProtonfinConfigPage .pf-stacked .pf-paneltitle { display: block; border-bottom: 1px solid var(--pf-border); padding-bottom: 0.3em; }
-        #ProtonfinConfigPage .pf-group { border: 1px solid var(--pf-border); border-radius: var(--pf-radius); background: var(--pf-card); padding: 0.8em 1.1em 1em; margin-bottom: var(--pf-gap); }
-        #ProtonfinConfigPage .pf-group > h3 { margin: 0.2em 0 0.8em; }
-        #ProtonfinConfigPage .pf-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(18em, 1fr)); gap: var(--pf-gap); }
-        #ProtonfinConfigPage .pf-card { border: 1px solid var(--pf-border); border-radius: var(--pf-radius); background: var(--pf-card); padding: 0.9em 1.1em; }
-        #ProtonfinConfigPage .pf-card h3 { margin: 0 0 0.4em; display: flex; align-items: center; gap: 0.5em; flex-wrap: wrap; }
-        #ProtonfinConfigPage .pf-chip { font-size: 0.7em; font-weight: 600; border-radius: 999px; padding: 0.15em 0.8em; background: rgba(128,128,128,0.3); }
-        #ProtonfinConfigPage .pf-chip.pf-ok { background: #2e7d32; color: #fff; }
-        #ProtonfinConfigPage .pf-chip.pf-warn { background: #b26a00; color: #fff; }
-        #ProtonfinConfigPage .pf-chip.pf-err { background: #c62828; color: #fff; }
-        #ProtonfinConfigPage .pf-chip.pf-busy { background: var(--pf-accent); color: #fff; }
-        #ProtonfinConfigPage .pf-progress { height: 8px; border-radius: 999px; background: rgba(128,128,128,0.3); overflow: hidden; margin: 0.6em 0; }
-        #ProtonfinConfigPage .pf-progress > div { height: 100%; width: 0; background: var(--pf-accent); transition: width 0.4s; }
-        #ProtonfinConfigPage .pf-actions { display: flex; flex-wrap: wrap; gap: 0.5em; margin: 0.8em 0; }
-        #ProtonfinConfigPage .pf-actions button, #ProtonfinConfigPage .pf-row button { border-radius: var(--pf-radius); }
-        #ProtonfinConfigPage .pf-log { max-height: 16em; overflow: auto; white-space: pre-wrap; font-size: var(--pf-log-size); border: 1px solid var(--pf-border); border-radius: var(--pf-radius); background: rgba(0,0,0,0.12); padding: 0.6em 0.8em; margin: 0.4em 0; }
-        #ProtonfinConfigPage .pf-table { width: 100%; border-collapse: collapse; font-size: 0.92em; }
-        #ProtonfinConfigPage .pf-table th, #ProtonfinConfigPage .pf-table td { text-align: left; padding: 0.4em 0.6em; border-bottom: 1px solid var(--pf-border); }
+        #ProtonfinConfigPage .pf-stacked .pf-paneltitle { display: block; }
+        #ProtonfinConfigPage .pf-group, #ProtonfinConfigPage .pf-card, #ProtonfinConfigPage .pf-step { background: var(--pf-card); border: 1px solid var(--pf-border); border-radius: var(--pf-radius); padding: 1em 1.3em; margin-bottom: var(--pf-gap); }
+        #ProtonfinConfigPage .pf-group h3, #ProtonfinConfigPage .pf-card h3, #ProtonfinConfigPage .pf-step h3 { margin: 0.2em 0 0.6em; }
+        #ProtonfinConfigPage .pf-step { display: grid; grid-template-columns: 2.6em 1fr; gap: 0 0.9em; }
+        #ProtonfinConfigPage .pf-num { width: 2.3em; height: 2.3em; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: 700; border: 2px solid var(--pf-accent); }
+        #ProtonfinConfigPage .pf-step.pf-done .pf-num { background: var(--pf-ok); border-color: var(--pf-ok); color: #fff; font-size: 1.05em; }
+        #ProtonfinConfigPage .pf-step.pf-done { border-color: var(--pf-ok); }
+        #ProtonfinConfigPage .pf-step.pf-next { border-color: var(--pf-accent); box-shadow: 0 0 0 1px var(--pf-accent); }
+        #ProtonfinConfigPage .pf-step p { margin: 0 0 0.7em; }
+        #ProtonfinConfigPage .pf-btn { font: inherit; cursor: pointer; border-radius: 8px; border: 1px solid var(--pf-border); background: transparent; color: inherit; padding: 0.6em 1.2em; }
+        #ProtonfinConfigPage .pf-btn:hover { border-color: var(--pf-accent); }
+        #ProtonfinConfigPage .pf-btn.pf-primary { background: var(--pf-accent); border-color: var(--pf-accent); color: #fff; font-weight: 600; }
+        #ProtonfinConfigPage .pf-btn[disabled] { opacity: 0.45; cursor: default; }
+        #ProtonfinConfigPage .pf-actions { display: flex; flex-wrap: wrap; gap: 0.5em; margin: 0.6em 0; align-items: center; }
+        #ProtonfinConfigPage .pf-link { display: inline-block; background: var(--pf-accent); color: #fff; padding: 0.7em 1.3em; border-radius: 8px; font-weight: 600; text-decoration: none; }
+        #ProtonfinConfigPage .pf-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(15em, 1fr)); gap: var(--pf-gap); margin-bottom: var(--pf-gap); }
+        #ProtonfinConfigPage .pf-grid > * { margin: 0; }
+        #ProtonfinConfigPage .pf-stat { font-size: 1.9em; font-weight: 700; line-height: 1.2; }
+        #ProtonfinConfigPage .pf-muted { opacity: 0.75; margin: 0.3em 0; }
+        #ProtonfinConfigPage .pf-notice { border: 1px solid var(--pf-border); border-left: 4px solid var(--pf-accent); border-radius: var(--pf-radius); background: var(--pf-card); padding: 0.6em 1em; margin: 0 0 var(--pf-gap); }
+        #ProtonfinConfigPage .pf-notice.pf-warning { border-left-color: var(--pf-warn); }
+        #ProtonfinConfigPage .pf-chip { display: inline-block; font-size: 0.7em; border: 1px solid var(--pf-border); border-radius: 99px; padding: 0.15em 0.8em; vertical-align: middle; }
+        #ProtonfinConfigPage .pf-chip.pf-ok { border-color: var(--pf-ok); color: var(--pf-ok); }
+        #ProtonfinConfigPage .pf-chip.pf-busy { border-color: var(--pf-accent); color: var(--pf-accent); }
+        #ProtonfinConfigPage .pf-chip.pf-warn { border-color: var(--pf-warn); color: var(--pf-warn); }
+        #ProtonfinConfigPage .pf-chip.pf-err { border-color: var(--pf-err); color: var(--pf-err); }
+        #ProtonfinConfigPage .pf-progress { height: 8px; border-radius: 99px; background: var(--pf-border); overflow: hidden; margin: 0.5em 0; }
+        #ProtonfinConfigPage .pf-progress > div { height: 100%; width: 0; background: linear-gradient(90deg, var(--pf-accent), var(--pf-accent2)); transition: width 0.4s; }
+        #ProtonfinConfigPage .pf-list { max-height: 18em; overflow: auto; border: 1px solid var(--pf-border); border-radius: 8px; padding: 0.3em 0.6em; margin-top: 0.5em; }
+        #ProtonfinConfigPage .pf-list:empty { display: none; }
+        #ProtonfinConfigPage .pf-item { display: flex; gap: 0.6em; justify-content: space-between; align-items: center; padding: 0.35em 0; border-bottom: 1px solid var(--pf-border); flex-wrap: wrap; }
+        #ProtonfinConfigPage .pf-item:last-child { border-bottom: 0; }
+        #ProtonfinConfigPage .pf-item a { color: inherit; cursor: pointer; }
+        #ProtonfinConfigPage .pf-item input[type="text"], #ProtonfinConfigPage .pf-item select, #ProtonfinConfigPage .pf-row input[type="text"], #ProtonfinConfigPage .pf-input { font: inherit; background: transparent; color: inherit; border: 1px solid var(--pf-border); border-radius: 8px; padding: 0.45em 0.6em; }
+        #ProtonfinConfigPage .pf-item select option { color: #111; }
+        #ProtonfinConfigPage .pf-row { display: flex; gap: 0.5em; flex-wrap: wrap; align-items: center; margin-bottom: 0.5em; }
+        #ProtonfinConfigPage details > summary { cursor: pointer; font-weight: 600; margin: 0.3em 0; }
+        #ProtonfinConfigPage .pf-log { font-size: var(--pf-log-size); max-height: 14em; overflow: auto; white-space: pre-wrap; word-break: break-word; border: 1px solid var(--pf-border); border-radius: 8px; padding: 0.6em; }
         #ProtonfinConfigPage .pf-table-wrap { overflow-x: auto; }
-        #ProtonfinConfigPage .pf-row { display: flex; flex-wrap: wrap; gap: 0.5em; align-items: center; margin-bottom: 0.7em; }
-        #ProtonfinConfigPage .pf-row input[type="text"] { padding: 0.5em; border-radius: var(--pf-radius); }
-        #ProtonfinConfigPage .pf-colorrow { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6em; }
-        #ProtonfinConfigPage .pf-colorrow > .emby-input, #ProtonfinConfigPage .pf-colorrow > input[is] { flex: 1 1 10em; }
-        #ProtonfinConfigPage .pf-picker { width: 3em; height: 2.2em; border: 0; background: none; cursor: pointer; }
+        #ProtonfinConfigPage .pf-table { width: 100%; border-collapse: collapse; }
+        #ProtonfinConfigPage .pf-table th, #ProtonfinConfigPage .pf-table td { text-align: left; padding: 0.3em 0.6em; border-bottom: 1px solid var(--pf-border); }
+        #ProtonfinConfigPage .pf-colorrow .pf-picker { width: 3em; height: 2em; border: 0; background: transparent; }
+        #ProtonfinConfigPage .pf-savebar { position: sticky; bottom: 0; display: flex; gap: 1em; align-items: center; padding: 0.6em 0; backdrop-filter: blur(6px); }
+        #ProtonfinConfigPage .pf-dirty { visibility: hidden; color: var(--pf-warn); }
+        #ProtonfinConfigPage .pf-dirty.pf-show { visibility: visible; }
         #ProtonfinConfigPage .pf-nohelp .pf-help { display: none; }
-        #ProtonfinConfigPage .pf-savebar { position: sticky; bottom: 0; display: flex; align-items: center; gap: 1em; padding: 0.7em 1em; margin-top: 1.5em; border: 1px solid var(--pf-border); border-radius: var(--pf-radius); background: var(--pf-bg, #222); backdrop-filter: blur(6px); z-index: 5; }
-        #ProtonfinConfigPage .pf-dirty { opacity: 0; transition: opacity 0.2s; }
-        #ProtonfinConfigPage .pf-dirty.pf-show { opacity: 1; }
-        #ProtonfinConfigPage .pf-muted { opacity: 0.75; }
-        #ProtonfinConfigPage a { color: var(--pf-accent); }
+        @media (max-width: 36em) { #ProtonfinConfigPage .pf-step { grid-template-columns: 1fr; } #ProtonfinConfigPage .pf-hero { padding: 1em; } }
     </style>
 
     <div data-role="content">
         <div class="content-primary">
             <div class="pf-root" id="pfRoot">
-                <h1 class="pf-title">Protonfin <span class="pf-beta">BETA</span> <span class="pf-muted" id="pfVersion" style="font-size:0.4em;"></span></h1>
-
-                <div class="pf-notice">
-                    <p>Protonfin is an unofficial third-party plugin. It is not affiliated with, endorsed by, or supported by Proton AG, the rclone project, or the Jellyfin project. This plugin is in beta.</p>
-                    <p class="pf-help"><strong>Mirror</strong> downloads the Proton Drive folders you choose onto this server with the official Proton Drive CLI. <strong>Stream</strong> mounts Proton Drive through rclone so Jellyfin can play directly from the cloud, with an optional local cache. Use either or both. Mirrored and cached files are stored unencrypted on this server's disk.</p>
+                <div class="pf-hero">
+                    <div><h1>Protonfin</h1><p data-i18n="tagline">Your Proton Drive, streamed natively in Jellyfin.</p></div>
+                    <div class="pf-state" id="heroState" role="status">…</div>
                 </div>
-
                 <form id="ProtonfinForm">
                     <div class="pf-tabs" role="tablist" id="pfTabs">
-                        <button type="button" class="pf-tab" role="tab" data-tab="overview" aria-selected="false">Overview</button>
-                        <button type="button" class="pf-tab" role="tab" data-tab="native" aria-selected="false">Native streaming</button>
-                        <button type="button" class="pf-tab" role="tab" data-tab="mirror" aria-selected="false">Mirror</button>
-                        <button type="button" class="pf-tab" role="tab" data-tab="stream" aria-selected="false">Stream</button>
-                        <button type="button" class="pf-tab" role="tab" data-tab="advanced" aria-selected="false">Advanced</button>
-                        <button type="button" class="pf-tab" role="tab" data-tab="appearance" aria-selected="false">Appearance</button>
-                        <button type="button" class="pf-tab" role="tab" data-tab="about" aria-selected="false">About</button>
+                        <button type="button" class="pf-tab" role="tab" data-tab="home" data-i18n="tabHome">Start</button>
+                        <button type="button" class="pf-tab" role="tab" data-tab="settings" data-i18n="tabSettings">Settings</button>
+                        <button type="button" class="pf-tab" role="tab" data-tab="legacy" data-i18n="tabLegacy">Other modes</button>
+                        <button type="button" class="pf-tab" role="tab" data-tab="about" data-i18n="tabAbout">About</button>
                     </div>
+                    <section class="pf-panel" data-panel="home" role="tabpanel">
 
-                    <section class="pf-panel" data-panel="overview" role="tabpanel">
-                        <h2 class="pf-paneltitle">Overview</h2>
+                        <section class="pf-step" id="stepBridge">
+                            <div class="pf-num" data-num="1">1</div>
+                            <div>
+                                <h3 data-i18n="stepBridgeTitle">Install the streaming helper</h3>
+                                <p data-i18n="stepBridgeText">A small program from this project that reads your files from Proton Drive with Proton&#39;s own SDK.</p>
+                                <div class="pf-actions"><button type="button" class="pf-btn pf-primary" id="btnInstall" data-i18n="btnInstall">Install now</button><span class="pf-muted" id="installMessage"></span></div>
+                            </div>
+                        </section>
+                        <section class="pf-step" id="stepLogin">
+                            <div class="pf-num" data-num="2">2</div>
+                            <div>
+                                <h3 data-i18n="stepLoginTitle">Sign in to Proton</h3>
+                                <p data-i18n="stepLoginText">You sign in on Proton&#39;s own website. Protonfin never sees your password.</p>
+                                <div class="pf-actions"><button type="button" class="pf-btn pf-primary" id="btnNativeLogin" data-i18n="btnNativeLogin">Sign in with Proton</button><button type="button" class="pf-btn" id="btnNativeLogout" data-i18n="btnNativeLogout">Sign out</button></div><div><a class="pf-link" id="nativeLoginLink" target="_blank" rel="noopener noreferrer" style="display:none;" data-i18n="openSignIn">Open the Proton sign-in page</a></div><div id="nativeMessage" class="pf-muted" role="status"></div>
+                            </div>
+                        </section>
+                        <section class="pf-step" id="stepFolders">
+                            <div class="pf-num" data-num="3">3</div>
+                            <div>
+                                <h3 data-i18n="stepFoldersTitle">Choose your folders</h3>
+                                <p data-i18n="stepFoldersText">Pick the Proton Drive folders with your films and series.</p>
+                                <div id="chosenFolders"></div><div class="pf-actions"><button type="button" class="pf-btn pf-primary" id="btnNativeBrowse" data-i18n="btnNativeBrowse">Browse Proton Drive</button><span class="pf-muted" id="folderMessage"></span></div><div class="pf-list" id="nativeBrowseResults"></div>
+                            </div>
+                        </section>
+                        <section class="pf-step" id="stepLibrary">
+                            <div class="pf-num" data-num="4">4</div>
+                            <div>
+                                <h3 data-i18n="stepLibraryTitle">Add them to Jellyfin</h3>
+                                <p data-i18n="stepLibraryText">Add each folder to an existing library or create a new one. Settings that would download whole films are switched off.</p>
+                                <div id="libraryRows"></div><div class="pf-muted" id="libraryMessage" role="status"></div>
+                            </div>
+                        </section>
+
                         <div class="pf-grid">
-                            <div class="pf-card">
-                                <h3>Mirror <span class="pf-chip" id="mirrorChip">Idle</span></h3>
-                                <div class="pf-progress"><div id="syncProgress"></div></div>
-                                <div id="syncSummary" class="pf-muted"></div>
-                                <div class="pf-actions">
-                                    <button is="emby-button" type="button" id="btnSync" class="raised"><span>Sync now</span></button>
-                                    <button is="emby-button" type="button" id="btnDryRun" class="raised"><span>Dry run</span></button>
-                                    <button is="emby-button" type="button" id="btnCancelSync" class="raised"><span>Cancel</span></button>
-                                </div>
-                                <div class="fieldDescription pf-help">Save your settings first. A sync always uses the saved settings.</div>
-                            </div>
-                            <div class="pf-card">
-                                <h3>Stream <span class="pf-chip" id="mountChip">Not mounted</span></h3>
-                                <div id="mountSummary" class="pf-muted"></div>
-                                <div id="mountLibraryHint" class="pf-muted"></div>
-                                <div class="pf-actions">
-                                    <button is="emby-button" type="button" id="btnMount" class="raised"><span>Mount now</span></button>
-                                    <button is="emby-button" type="button" id="btnUnmount" class="raised"><span>Unmount</span></button>
-                                </div>
-                                <div class="fieldDescription pf-help">Save your settings first. The mount always uses the saved settings.</div>
-                            </div>
+                            <div class="pf-card"><h3 data-i18n="entries">Streaming entries</h3><div class="pf-stat" id="statItems">0</div><div class="pf-muted" id="statUpdate"></div><div class="pf-actions"><button type="button" class="pf-btn pf-primary" id="btnNativeUpdate" data-i18n="btnNativeUpdate">Update now</button></div></div>
+                            <div class="pf-card"><h3 data-i18n="mediaInfo">Media info</h3><div class="pf-progress"><div id="infoProgress"></div></div><div class="pf-muted" id="infoText"></div></div>
+                            <div class="pf-card"><h3 data-i18n="speed">Connection</h3><div class="pf-stat" id="statSpeed">–</div><div class="pf-muted" id="speedText" data-i18n="speedHint">Measures how fast a film from your Drive arrives.</div><div class="pf-actions"><button type="button" class="pf-btn" id="btnSpeed" data-i18n="btnSpeed">Test speed</button></div></div>
                         </div>
-
-                        <div class="pf-group" style="margin-top:1.2em;">
-                            <h3>Recent activity</h3>
-                            <div class="pf-muted">Sync log</div>
-                            <pre id="syncLog" class="pf-log"></pre>
-                            <div class="pf-muted">Mount log</div>
-                            <pre id="mountLog" class="pf-log"></pre>
+                        <div class="pf-group">
+                            <details>
+                                <summary data-i18n="migrateTitle">Switching from a mounted or downloaded folder?</summary>
+                                <p data-i18n="migrateText">Carry watched marks, resume points, favorites, the date added and collections over to the streaming files. Files are matched by name. Nothing is changed or deleted on disk. Add the streaming folder to the library and wait for the scan first, then remove the old folder from the library yourself.</p>
+                                <div class="pf-row"><input type="text" id="migrateOld" placeholder="/media/old/Movies" style="flex:2 1 18em" aria-label="Old folder" /><select class="pf-input" id="migrateNew" aria-label="Streaming folder"></select></div>
+                                <div class="pf-actions"><button type="button" class="pf-btn" id="btnPreview" data-i18n="btnPreview">Preview</button><button type="button" class="pf-btn pf-primary" id="btnMigrate" data-i18n="btnMigrate">Apply</button></div>
+                                <div class="pf-muted" id="migrateResult" role="status"></div>
+                            </details>
                         </div>
+                    </section>
+                    <section class="pf-panel" data-panel="settings" role="tabpanel">
+                        <h2 class="pf-paneltitle" data-i18n="tabSettings">Settings</h2>
 
                         <div class="pf-group">
-                            <h3>Sync history</h3>
-                            <div class="pf-table-wrap">
-                                <table class="pf-table">
-                                    <thead><tr><th>Started</th><th>Type</th><th>Downloaded</th><th>Unchanged</th><th>Deleted</th><th>Failed</th><th>Size</th><th>Result</th></tr></thead>
-                                    <tbody id="historyBody"></tbody>
-                                </table>
-                            </div>
-                            <div id="historyEmpty" class="pf-muted">No syncs recorded yet.</div>
-                            <div class="pf-actions"><button is="emby-button" type="button" id="btnClearHistory" class="raised"><span>Clear history</span></button></div>
+                            <h3 data-i18n="playback">Playback</h3>
+                            <div class="checkboxContainer"><label><input is="emby-checkbox" type="checkbox" id="preloadNext" /><span data-i18n="preloadNext">Load the next episode in advance</span></label></div>
+                            <div class="inputContainer"><label class="inputLabel" for="nativeCacheMb" data-i18n="nativeCacheMb">Memory cache (MB)</label><input class="emby-input" type="number" id="nativeCacheMb" min="32" max="4096" /><div class="fieldDescription pf-help" data-i18n="nativeCacheMbHelp">Recently read parts stay in memory, so rewinding is instant.</div></div>
+                            <div class="inputContainer"><label class="inputLabel" for="nativeReadAhead" data-i18n="nativeReadAhead">Read ahead (blocks of 4 MiB)</label><input class="emby-input" type="number" id="nativeReadAhead" min="0" max="32" /><div class="fieldDescription pf-help" data-i18n="nativeReadAheadHelp">8 suits most connections.</div></div>
                         </div>
-
+                        <div class="pf-group">
+                            <details>
+                                <summary data-i18n="expert">Expert settings</summary>
+                                <div class="checkboxContainer"><label><input is="emby-checkbox" type="checkbox" id="nativeEnabled" /><span data-i18n="nativeEnabled">Native streaming enabled</span></label></div>
+                                <div class="inputContainer"><label class="inputLabel" for="bridgePath" data-i18n="bridgePath">Path to protonfin-bridge</label><input class="emby-input" type="text" id="bridgePath"  /><div class="fieldDescription pf-help" data-i18n="bridgePathHelp">Leave empty when installed with the button.</div></div>
+                                <div class="inputContainer"><label class="inputLabel" for="bridgePort" data-i18n="bridgePort">Local port</label><input class="emby-input" type="number" id="bridgePort" min="1024" max="65535" /><div class="fieldDescription pf-help" data-i18n="bridgePortHelp">Only reachable from this server.</div></div>
+                                <div class="selectContainer"><label class="selectLabel" for="bridgeCredentialStore" data-i18n="bridgeCredentialStore">Where the sign-in session is kept</label><select class="pf-input" id="bridgeCredentialStore"><option value="unsafe_file">File readable only by Jellyfin (unencrypted)</option><option value="pass">pass (GPG password store)</option></select></div>
+                                <div class="inputContainer"><label class="inputLabel" for="nativeRoot" data-i18n="nativeRoot">Library folder</label><input class="emby-input" type="text" id="nativeRoot"  /><div class="fieldDescription pf-help" data-i18n="nativeRootHelp">Leave empty to use Jellyfin&#39;s data folder.</div></div>
+                                <details><summary>Log</summary><pre class="pf-log" id="bridgeLog"></pre></details>
+                            </details>
+                        </div>
+                        <div class="pf-group"><details><summary data-i18n="look">Appearance</summary>
+                            <div class="selectContainer"><label class="selectLabel" for="uiLanguage" data-i18n="uiLanguage">Language</label><select class="pf-input" id="uiLanguage"><option value="auto">Auto</option><option value="en">English</option><option value="de">Deutsch</option></select></div>
+                        <div>
+                    <div class="selectContainer"><select is="emby-select" id="uiTheme" label="Theme of this page"><option value="auto">Auto (follow Jellyfin)</option><option value="light">Light</option><option value="dark">Dark</option></select><div class="fieldDescription pf-help">Auto follows your Jellyfin theme.</div></div>
+                    <div class="inputContainer pf-colorrow"><input is="emby-input" type="text" id="uiAccent" label="Accent color" placeholder="#6d4aff" maxlength="7" /><input type="color" id="uiAccentPicker" value="#6d4aff" class="pf-picker" aria-label="Pick a color" /><div class="fieldDescription pf-help">A hex color such as #6d4aff. Leave empty for the default.</div></div>
+                    <div class="selectContainer"><select is="emby-select" id="uiDensity" label="Density"><option value="comfortable">Comfortable</option><option value="compact">Compact</option></select></div>
+                    <div class="inputContainer"><input is="emby-input" type="number" id="uiRadius" min="0" max="24" label="Corner radius (px)" /></div>
+                    <div class="selectContainer"><select is="emby-select" id="uiLayout" label="Layout"><option value="tabs">Tabs</option><option value="stacked">One long page</option></select></div>
+                    <div class="selectContainer"><select is="emby-select" id="uiDefaultTab" label="Tab shown first"><option value="home">Start</option><option value="settings">Settings</option><option value="legacy">Other modes</option><option value="about">About</option></select></div>
+                        </div>
+                        <div>
+                    <div class="checkboxContainer checkboxContainer-withDescription"><label><input is="emby-checkbox" type="checkbox" id="uiShowHelp" /><span>Show help texts under the fields</span></label></div>
+                    <div class="checkboxContainer checkboxContainer-withDescription"><label><input is="emby-checkbox" type="checkbox" id="uiConfirmActions" /><span>Ask for confirmation before sign out, unmount, and clearing data</span></label></div>
+                    <div class="selectContainer"><select is="emby-select" id="uiSizeUnits" label="Size units"><option value="binary">Binary (KiB, MiB, GiB)</option><option value="decimal">Decimal (KB, MB, GB)</option></select></div>
+                    <div class="selectContainer"><select is="emby-select" id="uiTimeFormat" label="Time format"><option value="local">Local time of this browser</option><option value="utc">UTC</option><option value="iso">ISO 8601</option></select></div>
+                    <div class="inputContainer"><input is="emby-input" type="number" id="uiRefreshSeconds" min="1" max="30" label="Status refresh interval (seconds)" /></div>
+                    <div class="inputContainer"><input is="emby-input" type="number" id="uiLogLines" min="20" max="500" label="Lines shown in logs" /></div>
+                    <div class="inputContainer"><input is="emby-input" type="number" id="uiLogFontSize" min="10" max="18" label="Log font size (px)" /></div>
+                        </div>
+                        </details></div>
+                        <div class="pf-group">
+                            <h3>Security and privacy</h3>
+                    <div class="selectContainer"><select is="emby-select" id="environmentMode" label="Environment passed to the Proton Drive CLI and rclone"><option value="filtered">Filtered (recommended)</option><option value="inherit">Everything from the Jellyfin process</option></select><div class="fieldDescription pf-help">Filtered passes only what these tools need (PATH, HOME, locale, proxy and keychain settings) and keeps other Jellyfin secrets out.</div></div>
+                    <div class="checkboxContainer checkboxContainer-withDescription"><label><input is="emby-checkbox" type="checkbox" id="redactLogs" /><span>Hide links, tokens, and passwords in logs and reports</span></label></div>
+                    <div class="inputContainer"><input is="emby-input" type="number" id="historyLength" min="5" max="100" label="Number of sync reports to keep" /></div>
+                        </div>
                         <div class="pf-group">
                             <h3>Tools</h3>
                             <div class="pf-actions">
@@ -136,44 +201,11 @@
                             <pre id="diagnosticsText" class="pf-log" style="display:none;"></pre>
                         </div>
                     </section>
+                    <section class="pf-panel" data-panel="legacy" role="tabpanel">
+                        <h2 class="pf-paneltitle" data-i18n="tabLegacy">Other modes</h2>
 
-                    <section class="pf-panel" data-panel="native" role="tabpanel">
-                        <h2 class="pf-paneltitle">Native streaming</h2>
-                        <div class="pf-notice">
-                            <p>Plays directly from Proton Drive through the Protonfin bridge, built on Proton's own SDK. No rclone, no FUSE, no full downloads. Protonfin is a third-party application not officially supported by Proton, and Proton does not yet support third-party use of its SDK beyond personal, non-commercial projects.</p>
-                        </div>
-                        <div class="pf-group">
-                            <h3>Settings</h3>
-                            <div class="checkboxContainer"><label><input is="emby-checkbox" type="checkbox" id="nativeEnabled" /><span>Enable native streaming</span></label></div>
-                            <div class="inputContainer"><input is="emby-input" type="text" id="bridgePath" label="Path to protonfin-bridge" /><div class="fieldDescription pf-help">Empty uses bridge/protonfin-bridge in the plugin data folder, or the PATH.</div></div>
-                            <div class="inputContainer"><input is="emby-input" type="number" id="bridgePort" min="1024" max="65535" label="Local port" /><div class="fieldDescription pf-help">Only reachable from this server. Changing it rewrites all library entries at the next update.</div></div>
-                            <div class="selectContainer"><select is="emby-select" id="bridgeCredentialStore" label="Where the sign-in session is kept"><option value="unsafe_file">File readable only by Jellyfin (unencrypted)</option><option value="pass">pass (GPG password store)</option></select></div>
-                            <div class="inputContainer"><input is="emby-input" type="text" id="nativeRoot" label="Library folder" /><div class="fieldDescription pf-help">Empty uses a folder inside Jellyfin's data folder. Add the sub folders as libraries.</div></div>
-                            <div class="inputContainer"><input is="emby-input" type="number" id="nativeCacheMb" min="32" max="4096" label="Memory cache (MB)" /></div>
-                            <div class="inputContainer"><input is="emby-input" type="number" id="nativeReadAhead" min="0" max="32" label="Blocks to read ahead (4 MiB each)" /></div>
-                            <div class="fieldDescription pf-help">Folders are shared with Mirror: add them below, then save.</div>
-                        </div>
-                        <div class="pf-group">
-                            <h3>Account and library <span class="pf-chip" id="nativeChip">Off</span></h3>
-                            <div class="pf-actions">
-                                <button is="emby-button" type="button" id="btnNativeLogin" class="raised"><span>Sign in with Proton</span></button>
-                                <button is="emby-button" type="button" id="btnNativeLogout" class="raised"><span>Sign out</span></button>
-                                <button is="emby-button" type="button" id="btnNativeUpdate" class="raised"><span>Update library now</span></button>
-                            </div>
-                            <div id="nativeMessage" class="pf-muted"></div>
-                            <div><a id="nativeLoginLink" target="_blank" rel="noopener noreferrer" style="display:none;">Open the Proton sign-in page</a></div>
-                            <div id="nativeSummary" class="pf-muted"></div>
-                        </div>
-                        <div class="pf-group">
-                            <h3>Folders</h3>
-                            <div class="inputContainer"><input is="emby-input" type="text" id="nativeBrowsePath" label="Proton Drive path" value="/my-files" /></div>
-                            <div class="pf-actions"><button is="emby-button" type="button" id="btnNativeBrowse" class="raised"><span>List folder</span></button></div>
-                            <div id="nativeBrowseResults"></div>
-                        </div>
-                    </section>
-
-                    <section class="pf-panel" data-panel="mirror" role="tabpanel">
-                        <h2 class="pf-paneltitle">Mirror</h2>
+                        <div class="pf-notice pf-warning"><p data-i18n="legacyNote"><strong>Not recommended.</strong> Native streaming on the Start tab replaces these modes. They remain for special cases such as music or offline copies.</p></div>
+                        <details class="pf-group"><summary data-i18n="mirrorTitle">Mirror: download copies with the Proton Drive CLI</summary>
                         <div class="pf-group">
                             <h3>Proton Drive CLI</h3>
                     <div class="inputContainer"><input is="emby-input" type="text" id="cliPath" label="Path to the proton-drive executable" /><div class="fieldDescription pf-help">Use the full path or just proton-drive if it is on the PATH of the Jellyfin process.</div></div>
@@ -226,10 +258,8 @@
                     <div class="inputContainer"><input is="emby-input" type="number" id="stallTimeoutMinutes" min="0" max="1440" label="Stop a download after this many minutes without progress" /><div class="fieldDescription pf-help">0 disables the check.</div></div>
                             <div class="fieldDescription pf-help">The sync also runs on a schedule. Change it under Dashboard, Scheduled Tasks, Protonfin.</div>
                         </div>
-                    </section>
-
-                    <section class="pf-panel" data-panel="stream" role="tabpanel">
-                        <h2 class="pf-paneltitle">Stream</h2>
+                        </details>
+                        <details class="pf-group"><summary data-i18n="rcloneTitle">rclone mount</summary>
                         <div class="pf-notice">
                             <p>This mode uses rclone's Proton Drive backend, which is an unofficial, community made integration that is not supported by Proton. Proton may rate limit or block it at any time. Use it at your own risk. You configure the rclone remote yourself with <code>rclone config</code>, Protonfin never sees your Proton credentials. Needs FUSE on this server (see the README for Docker).</p>
                         </div>
@@ -274,43 +304,54 @@
                     <div class="inputContainer"><textarea is="emby-textarea" id="extraRcloneArguments" label="Extra rclone arguments (advanced, one per line)" rows="3"></textarea><div class="fieldDescription pf-help">The mount always stays read only. Arguments that would change that, enable remote control, or daemonize are ignored.</div></div>
                             <div class="fieldDescription pf-help">The mount is always read only. Protonfin never changes anything in your Proton Drive through rclone.</div>
                         </div>
-                    </section>
-
-                    <section class="pf-panel" data-panel="advanced" role="tabpanel">
-                        <h2 class="pf-paneltitle">Advanced</h2>
-                        <div class="pf-group">
-                            <h3>Security and privacy</h3>
-                    <div class="selectContainer"><select is="emby-select" id="environmentMode" label="Environment passed to the Proton Drive CLI and rclone"><option value="filtered">Filtered (recommended)</option><option value="inherit">Everything from the Jellyfin process</option></select><div class="fieldDescription pf-help">Filtered passes only what these tools need (PATH, HOME, locale, proxy and keychain settings) and keeps other Jellyfin secrets out.</div></div>
-                    <div class="checkboxContainer checkboxContainer-withDescription"><label><input is="emby-checkbox" type="checkbox" id="redactLogs" /><span>Hide links, tokens, and passwords in logs and reports</span></label></div>
-                    <div class="inputContainer"><input is="emby-input" type="number" id="historyLength" min="5" max="100" label="Number of sync reports to keep" /></div>
+                        </details>
+                        <details class="pf-group"><summary data-i18n="activity">Activity of these modes</summary>
+                        <div class="pf-grid">
+                            <div class="pf-card">
+                                <h3>Mirror <span class="pf-chip" id="mirrorChip">Idle</span></h3>
+                                <div class="pf-progress"><div id="syncProgress"></div></div>
+                                <div id="syncSummary" class="pf-muted"></div>
+                                <div class="pf-actions">
+                                    <button is="emby-button" type="button" id="btnSync" class="raised"><span>Sync now</span></button>
+                                    <button is="emby-button" type="button" id="btnDryRun" class="raised"><span>Dry run</span></button>
+                                    <button is="emby-button" type="button" id="btnCancelSync" class="raised"><span>Cancel</span></button>
+                                </div>
+                                <div class="fieldDescription pf-help">Save your settings first. A sync always uses the saved settings.</div>
+                            </div>
+                            <div class="pf-card">
+                                <h3>Stream <span class="pf-chip" id="mountChip">Not mounted</span></h3>
+                                <div id="mountSummary" class="pf-muted"></div>
+                                <div id="mountLibraryHint" class="pf-muted"></div>
+                                <div class="pf-actions">
+                                    <button is="emby-button" type="button" id="btnMount" class="raised"><span>Mount now</span></button>
+                                    <button is="emby-button" type="button" id="btnUnmount" class="raised"><span>Unmount</span></button>
+                                </div>
+                                <div class="fieldDescription pf-help">Save your settings first. The mount always uses the saved settings.</div>
+                            </div>
                         </div>
-                    </section>
 
-                    <section class="pf-panel" data-panel="appearance" role="tabpanel">
-                        <h2 class="pf-paneltitle">Appearance</h2>
-                        <div class="pf-group">
-                            <h3>Look</h3>
-                    <div class="selectContainer"><select is="emby-select" id="uiTheme" label="Theme of this page"><option value="auto">Auto (follow Jellyfin)</option><option value="light">Light</option><option value="dark">Dark</option></select><div class="fieldDescription pf-help">Auto follows your Jellyfin theme.</div></div>
-                    <div class="inputContainer pf-colorrow"><input is="emby-input" type="text" id="uiAccent" label="Accent color" placeholder="#00a4dc" maxlength="7" /><input type="color" id="uiAccentPicker" value="#00a4dc" class="pf-picker" aria-label="Pick a color" /><div class="fieldDescription pf-help">A hex color such as #00a4dc. Leave empty for the default.</div></div>
-                    <div class="selectContainer"><select is="emby-select" id="uiDensity" label="Density"><option value="comfortable">Comfortable</option><option value="compact">Compact</option></select></div>
-                    <div class="inputContainer"><input is="emby-input" type="number" id="uiRadius" min="0" max="24" label="Corner radius (px)" /></div>
-                    <div class="selectContainer"><select is="emby-select" id="uiLayout" label="Layout"><option value="tabs">Tabs</option><option value="stacked">One long page</option></select></div>
-                    <div class="selectContainer"><select is="emby-select" id="uiDefaultTab" label="Tab shown first"><option value="overview">Overview</option><option value="native">Native streaming</option><option value="mirror">Mirror</option><option value="stream">Stream</option><option value="advanced">Advanced</option><option value="appearance">Appearance</option><option value="about">About</option></select></div>
+                        <div class="pf-group" style="margin-top:1.2em;">
+                            <h3>Recent activity</h3>
+                            <div class="pf-muted">Sync log</div>
+                            <pre id="syncLog" class="pf-log"></pre>
+                            <div class="pf-muted">Mount log</div>
+                            <pre id="mountLog" class="pf-log"></pre>
                         </div>
                         <div class="pf-group">
-                            <h3>Information</h3>
-                    <div class="checkboxContainer checkboxContainer-withDescription"><label><input is="emby-checkbox" type="checkbox" id="uiShowHelp" /><span>Show help texts under the fields</span></label></div>
-                    <div class="checkboxContainer checkboxContainer-withDescription"><label><input is="emby-checkbox" type="checkbox" id="uiConfirmActions" /><span>Ask for confirmation before sign out, unmount, and clearing data</span></label></div>
-                    <div class="selectContainer"><select is="emby-select" id="uiSizeUnits" label="Size units"><option value="binary">Binary (KiB, MiB, GiB)</option><option value="decimal">Decimal (KB, MB, GB)</option></select></div>
-                    <div class="selectContainer"><select is="emby-select" id="uiTimeFormat" label="Time format"><option value="local">Local time of this browser</option><option value="utc">UTC</option><option value="iso">ISO 8601</option></select></div>
-                    <div class="inputContainer"><input is="emby-input" type="number" id="uiRefreshSeconds" min="1" max="30" label="Status refresh interval (seconds)" /></div>
-                    <div class="inputContainer"><input is="emby-input" type="number" id="uiLogLines" min="20" max="500" label="Lines shown in logs" /></div>
-                    <div class="inputContainer"><input is="emby-input" type="number" id="uiLogFontSize" min="10" max="18" label="Log font size (px)" /></div>
+                            <h3>Sync history</h3>
+                            <div class="pf-table-wrap">
+                                <table class="pf-table">
+                                    <thead><tr><th>Started</th><th>Type</th><th>Downloaded</th><th>Unchanged</th><th>Deleted</th><th>Failed</th><th>Size</th><th>Result</th></tr></thead>
+                                    <tbody id="historyBody"></tbody>
+                                </table>
+                            </div>
+                            <div id="historyEmpty" class="pf-muted">No syncs recorded yet.</div>
+                            <div class="pf-actions"><button is="emby-button" type="button" id="btnClearHistory" class="raised"><span>Clear history</span></button></div>
                         </div>
+                        </details>
                     </section>
-
                     <section class="pf-panel" data-panel="about" role="tabpanel">
-                        <h2 class="pf-paneltitle">About</h2>
+                        <h2 class="pf-paneltitle" data-i18n="tabAbout">About</h2>
                         <div class="pf-group">
                             <h3>Protonfin</h3>
                             <p>Version <span id="aboutVersion"></span>. Licensed under the GNU General Public License v3.0. Provided as is, without warranty.</p>
@@ -321,10 +362,9 @@
                             <p class="pf-muted">Mirrored files and cached files are stored unencrypted on this server. Use a dedicated Proton account folder and protect the server.</p>
                         </div>
                     </section>
-
                     <div class="pf-savebar">
-                        <button is="emby-button" type="submit" class="raised button-submit"><span>Save</span></button>
-                        <span class="pf-dirty" id="dirtyFlag">Unsaved changes</span>
+                        <button type="submit" class="pf-btn pf-primary" data-i18n="save">Save</button>
+                        <span class="pf-dirty" id="dirtyFlag" data-i18n="unsaved">Unsaved changes</span>
                         <span class="pf-muted" id="saveMessage"></span>
                     </div>
                 </form>
@@ -336,8 +376,8 @@
         (function () {
             var pluginId = 'c0ad8f38-0b15-459c-a423-acf8763534ce';
             var page = document.querySelector('#ProtonfinConfigPage');
-            var FIELDS = [{"k":"NativeEnabled","id":"nativeEnabled","t":"bool","d":false,"mn":null,"mx":null,"o":[]},{"k":"BridgePath","id":"bridgePath","t":"text","d":"","mn":null,"mx":null,"o":[]},{"k":"BridgePort","id":"bridgePort","t":"number","d":8765,"mn":1024,"mx":65535,"o":[]},{"k":"BridgeCredentialStore","id":"bridgeCredentialStore","t":"select","d":"unsafe_file","mn":null,"mx":null,"o":["unsafe_file","pass"]},{"k":"NativeRoot","id":"nativeRoot","t":"text","d":"","mn":null,"mx":null,"o":[]},{"k":"NativeCacheMb","id":"nativeCacheMb","t":"number","d":256,"mn":32,"mx":4096,"o":[]},{"k":"NativeReadAhead","id":"nativeReadAhead","t":"number","d":4,"mn":0,"mx":32,"o":[]},{"k":"CliPath","id":"cliPath","t":"text","d":"proton-drive","mn":null,"mx":null,"o":[]},{"k":"CredentialStore","id":"credentialStore","t":"select","d":"keychain","mn":null,"mx":null,"o":["keychain","pass","unsafe_file"]},{"k":"CliDataMode","id":"cliDataMode","t":"select","d":"default","mn":null,"mx":null,"o":["default","plugin","custom"]},{"k":"CliDataDirectory","id":"cliDataDirectory","t":"text","d":"","mn":null,"mx":null,"o":[]},{"k":"ExtraEnvironment","id":"extraEnvironment","t":"textarea","d":"","mn":null,"mx":null,"o":[]},{"k":"MirrorRoot","id":"mirrorRoot","t":"text","d":"","mn":null,"mx":null,"o":[]},{"k":"FileExtensions","id":"fileExtensions","t":"text","d":"","mn":null,"mx":null,"o":[]},{"k":"ExcludePatterns","id":"excludePatterns","t":"textarea","d":"","mn":null,"mx":null,"o":[]},{"k":"MinFileSizeMb","id":"minFileSizeMb","t":"number","d":0,"mn":0,"mx":1000000,"o":[]},{"k":"MaxMirrorSizeGb","id":"maxMirrorSizeGb","t":"number","d":0,"mn":0,"mx":1000000,"o":[]},{"k":"DeleteRemovedFiles","id":"deleteRemovedFiles","t":"bool","d":false,"mn":null,"mx":null,"o":[]},{"k":"RefreshLibrariesAfterSync","id":"refreshLibraries","t":"bool","d":true,"mn":null,"mx":null,"o":[]},{"k":"PreserveModifiedTime","id":"preserveModifiedTime","t":"bool","d":true,"mn":null,"mx":null,"o":[]},{"k":"SyncOnStartup","id":"syncOnStartup","t":"bool","d":false,"mn":null,"mx":null,"o":[]},{"k":"StartupSyncDelayMinutes","id":"startupSyncDelayMinutes","t":"number","d":5,"mn":1,"mx":120,"o":[]},{"k":"RequestDelayMs","id":"requestDelayMs","t":"number","d":500,"mn":0,"mx":60000,"o":[]},{"k":"DownloadBatchSize","id":"downloadBatchSize","t":"number","d":25,"mn":1,"mx":100,"o":[]},{"k":"DownloadRetries","id":"downloadRetries","t":"number","d":2,"mn":0,"mx":5,"o":[]},{"k":"StallTimeoutMinutes","id":"stallTimeoutMinutes","t":"number","d":10,"mn":0,"mx":1440,"o":[]},{"k":"StreamEnabled","id":"streamEnabled","t":"bool","d":false,"mn":null,"mx":null,"o":[]},{"k":"RclonePath","id":"rclonePath","t":"text","d":"rclone","mn":null,"mx":null,"o":[]},{"k":"RcloneConfigPath","id":"rcloneConfigPath","t":"text","d":"","mn":null,"mx":null,"o":[]},{"k":"RcloneRemote","id":"rcloneRemote","t":"text","d":"","mn":null,"mx":null,"o":[]},{"k":"MountPoint","id":"mountPoint","t":"text","d":"","mn":null,"mx":null,"o":[]},{"k":"MountAutoStart","id":"mountAutoStart","t":"bool","d":true,"mn":null,"mx":null,"o":[]},{"k":"MaxMountRetries","id":"maxMountRetries","t":"number","d":3,"mn":0,"mx":10,"o":[]},{"k":"CacheMode","id":"cacheMode","t":"select","d":"full","mn":null,"mx":null,"o":["full","minimal","off"]},{"k":"CacheDirectory","id":"cacheDirectory","t":"text","d":"","mn":null,"mx":null,"o":[]},{"k":"CacheMaxSizeGb","id":"cacheMaxSizeGb","t":"number","d":20,"mn":1,"mx":1000000,"o":[]},{"k":"CacheMaxAgeHours","id":"cacheMaxAgeHours","t":"number","d":24,"mn":1,"mx":100000,"o":[]},{"k":"ReadAheadMb","id":"readAheadMb","t":"number","d":128,"mn":0,"mx":4096,"o":[]},{"k":"BufferSizeMb","id":"bufferSizeMb","t":"number","d":32,"mn":0,"mx":4096,"o":[]},{"k":"DirCacheMinutes","id":"dirCacheMinutes","t":"number","d":30,"mn":1,"mx":10080,"o":[]},{"k":"TransactionsPerSecond","id":"transactionsPerSecond","t":"number","d":4,"mn":0,"mx":100,"o":[]},{"k":"AllowOther","id":"allowOther","t":"bool","d":false,"mn":null,"mx":null,"o":[]},{"k":"Umask","id":"umask","t":"text","d":"022","mn":null,"mx":null,"o":[]},{"k":"RcloneEnvironment","id":"rcloneEnvironment","t":"textarea","d":"","mn":null,"mx":null,"o":[]},{"k":"ExtraRcloneArguments","id":"extraRcloneArguments","t":"textarea","d":"","mn":null,"mx":null,"o":[]},{"k":"EnvironmentMode","id":"environmentMode","t":"select","d":"filtered","mn":null,"mx":null,"o":["filtered","inherit"]},{"k":"RedactLogs","id":"redactLogs","t":"bool","d":true,"mn":null,"mx":null,"o":[]},{"k":"HistoryLength","id":"historyLength","t":"number","d":20,"mn":5,"mx":100,"o":[]},{"k":"UiTheme","id":"uiTheme","t":"select","d":"auto","mn":null,"mx":null,"o":["auto","light","dark"]},{"k":"UiAccent","id":"uiAccent","t":"color","d":"","mn":null,"mx":null,"o":[]},{"k":"UiDensity","id":"uiDensity","t":"select","d":"comfortable","mn":null,"mx":null,"o":["comfortable","compact"]},{"k":"UiRadius","id":"uiRadius","t":"number","d":6,"mn":0,"mx":24,"o":[]},{"k":"UiLayout","id":"uiLayout","t":"select","d":"tabs","mn":null,"mx":null,"o":["tabs","stacked"]},{"k":"UiDefaultTab","id":"uiDefaultTab","t":"select","d":"overview","mn":null,"mx":null,"o":["overview","native","mirror","stream","advanced","appearance","about"]},{"k":"UiShowHelp","id":"uiShowHelp","t":"bool","d":true,"mn":null,"mx":null,"o":[]},{"k":"UiConfirmActions","id":"uiConfirmActions","t":"bool","d":true,"mn":null,"mx":null,"o":[]},{"k":"UiSizeUnits","id":"uiSizeUnits","t":"select","d":"binary","mn":null,"mx":null,"o":["binary","decimal"]},{"k":"UiTimeFormat","id":"uiTimeFormat","t":"select","d":"local","mn":null,"mx":null,"o":["local","utc","iso"]},{"k":"UiRefreshSeconds","id":"uiRefreshSeconds","t":"number","d":2,"mn":1,"mx":30,"o":[]},{"k":"UiLogLines","id":"uiLogLines","t":"number","d":100,"mn":20,"mx":500,"o":[]},{"k":"UiLogFontSize","id":"uiLogFontSize","t":"number","d":12,"mn":10,"mx":18,"o":[]}];
-            var TABS = ['overview', 'native', 'mirror', 'stream', 'advanced', 'appearance', 'about'];
+            var FIELDS = [{"k":"PreloadNextEpisode","id":"preloadNext","t":"bool","d":true,"mn":null,"mx":null,"o":[]},{"k":"UiLanguage","id":"uiLanguage","t":"select","d":"auto","mn":null,"mx":null,"o":["auto","en","de"]},{"k":"NativeEnabled","id":"nativeEnabled","t":"bool","d":false,"mn":null,"mx":null,"o":[]},{"k":"BridgePath","id":"bridgePath","t":"text","d":"","mn":null,"mx":null,"o":[]},{"k":"BridgePort","id":"bridgePort","t":"number","d":8765,"mn":1024,"mx":65535,"o":[]},{"k":"BridgeCredentialStore","id":"bridgeCredentialStore","t":"select","d":"unsafe_file","mn":null,"mx":null,"o":["unsafe_file","pass"]},{"k":"NativeRoot","id":"nativeRoot","t":"text","d":"","mn":null,"mx":null,"o":[]},{"k":"NativeCacheMb","id":"nativeCacheMb","t":"number","d":256,"mn":32,"mx":4096,"o":[]},{"k":"NativeReadAhead","id":"nativeReadAhead","t":"number","d":8,"mn":0,"mx":32,"o":[]},{"k":"CliPath","id":"cliPath","t":"text","d":"proton-drive","mn":null,"mx":null,"o":[]},{"k":"CredentialStore","id":"credentialStore","t":"select","d":"keychain","mn":null,"mx":null,"o":["keychain","pass","unsafe_file"]},{"k":"CliDataMode","id":"cliDataMode","t":"select","d":"default","mn":null,"mx":null,"o":["default","plugin","custom"]},{"k":"CliDataDirectory","id":"cliDataDirectory","t":"text","d":"","mn":null,"mx":null,"o":[]},{"k":"ExtraEnvironment","id":"extraEnvironment","t":"textarea","d":"","mn":null,"mx":null,"o":[]},{"k":"MirrorRoot","id":"mirrorRoot","t":"text","d":"","mn":null,"mx":null,"o":[]},{"k":"FileExtensions","id":"fileExtensions","t":"text","d":"","mn":null,"mx":null,"o":[]},{"k":"ExcludePatterns","id":"excludePatterns","t":"textarea","d":"","mn":null,"mx":null,"o":[]},{"k":"MinFileSizeMb","id":"minFileSizeMb","t":"number","d":0,"mn":0,"mx":1000000,"o":[]},{"k":"MaxMirrorSizeGb","id":"maxMirrorSizeGb","t":"number","d":0,"mn":0,"mx":1000000,"o":[]},{"k":"DeleteRemovedFiles","id":"deleteRemovedFiles","t":"bool","d":false,"mn":null,"mx":null,"o":[]},{"k":"RefreshLibrariesAfterSync","id":"refreshLibraries","t":"bool","d":true,"mn":null,"mx":null,"o":[]},{"k":"PreserveModifiedTime","id":"preserveModifiedTime","t":"bool","d":true,"mn":null,"mx":null,"o":[]},{"k":"SyncOnStartup","id":"syncOnStartup","t":"bool","d":false,"mn":null,"mx":null,"o":[]},{"k":"StartupSyncDelayMinutes","id":"startupSyncDelayMinutes","t":"number","d":5,"mn":1,"mx":120,"o":[]},{"k":"RequestDelayMs","id":"requestDelayMs","t":"number","d":500,"mn":0,"mx":60000,"o":[]},{"k":"DownloadBatchSize","id":"downloadBatchSize","t":"number","d":25,"mn":1,"mx":100,"o":[]},{"k":"DownloadRetries","id":"downloadRetries","t":"number","d":2,"mn":0,"mx":5,"o":[]},{"k":"StallTimeoutMinutes","id":"stallTimeoutMinutes","t":"number","d":10,"mn":0,"mx":1440,"o":[]},{"k":"StreamEnabled","id":"streamEnabled","t":"bool","d":false,"mn":null,"mx":null,"o":[]},{"k":"RclonePath","id":"rclonePath","t":"text","d":"rclone","mn":null,"mx":null,"o":[]},{"k":"RcloneConfigPath","id":"rcloneConfigPath","t":"text","d":"","mn":null,"mx":null,"o":[]},{"k":"RcloneRemote","id":"rcloneRemote","t":"text","d":"","mn":null,"mx":null,"o":[]},{"k":"MountPoint","id":"mountPoint","t":"text","d":"","mn":null,"mx":null,"o":[]},{"k":"MountAutoStart","id":"mountAutoStart","t":"bool","d":true,"mn":null,"mx":null,"o":[]},{"k":"MaxMountRetries","id":"maxMountRetries","t":"number","d":3,"mn":0,"mx":10,"o":[]},{"k":"CacheMode","id":"cacheMode","t":"select","d":"full","mn":null,"mx":null,"o":["full","minimal","off"]},{"k":"CacheDirectory","id":"cacheDirectory","t":"text","d":"","mn":null,"mx":null,"o":[]},{"k":"CacheMaxSizeGb","id":"cacheMaxSizeGb","t":"number","d":20,"mn":1,"mx":1000000,"o":[]},{"k":"CacheMaxAgeHours","id":"cacheMaxAgeHours","t":"number","d":24,"mn":1,"mx":100000,"o":[]},{"k":"ReadAheadMb","id":"readAheadMb","t":"number","d":128,"mn":0,"mx":4096,"o":[]},{"k":"BufferSizeMb","id":"bufferSizeMb","t":"number","d":32,"mn":0,"mx":4096,"o":[]},{"k":"DirCacheMinutes","id":"dirCacheMinutes","t":"number","d":30,"mn":1,"mx":10080,"o":[]},{"k":"TransactionsPerSecond","id":"transactionsPerSecond","t":"number","d":4,"mn":0,"mx":100,"o":[]},{"k":"AllowOther","id":"allowOther","t":"bool","d":false,"mn":null,"mx":null,"o":[]},{"k":"Umask","id":"umask","t":"text","d":"022","mn":null,"mx":null,"o":[]},{"k":"RcloneEnvironment","id":"rcloneEnvironment","t":"textarea","d":"","mn":null,"mx":null,"o":[]},{"k":"ExtraRcloneArguments","id":"extraRcloneArguments","t":"textarea","d":"","mn":null,"mx":null,"o":[]},{"k":"EnvironmentMode","id":"environmentMode","t":"select","d":"filtered","mn":null,"mx":null,"o":["filtered","inherit"]},{"k":"RedactLogs","id":"redactLogs","t":"bool","d":true,"mn":null,"mx":null,"o":[]},{"k":"HistoryLength","id":"historyLength","t":"number","d":20,"mn":5,"mx":100,"o":[]},{"k":"UiTheme","id":"uiTheme","t":"select","d":"auto","mn":null,"mx":null,"o":["auto","light","dark"]},{"k":"UiAccent","id":"uiAccent","t":"color","d":"","mn":null,"mx":null,"o":[]},{"k":"UiDensity","id":"uiDensity","t":"select","d":"comfortable","mn":null,"mx":null,"o":["comfortable","compact"]},{"k":"UiRadius","id":"uiRadius","t":"number","d":12,"mn":0,"mx":24,"o":[]},{"k":"UiLayout","id":"uiLayout","t":"select","d":"tabs","mn":null,"mx":null,"o":["tabs","stacked"]},{"k":"UiDefaultTab","id":"uiDefaultTab","t":"select","d":"home","mn":null,"mx":null,"o":["home","settings","legacy","about"]},{"k":"UiShowHelp","id":"uiShowHelp","t":"bool","d":true,"mn":null,"mx":null,"o":[]},{"k":"UiConfirmActions","id":"uiConfirmActions","t":"bool","d":true,"mn":null,"mx":null,"o":[]},{"k":"UiSizeUnits","id":"uiSizeUnits","t":"select","d":"binary","mn":null,"mx":null,"o":["binary","decimal"]},{"k":"UiTimeFormat","id":"uiTimeFormat","t":"select","d":"local","mn":null,"mx":null,"o":["local","utc","iso"]},{"k":"UiRefreshSeconds","id":"uiRefreshSeconds","t":"number","d":2,"mn":1,"mx":30,"o":[]},{"k":"UiLogLines","id":"uiLogLines","t":"number","d":100,"mn":20,"mx":500,"o":[]},{"k":"UiLogFontSize","id":"uiLogFontSize","t":"number","d":12,"mn":10,"mx":18,"o":[]}];
+            var TABS = ['home', 'settings', 'legacy', 'about'];
             var NOT_EXPORTED = { ExtraEnvironment: true, RcloneEnvironment: true };
             var mappings = [];
             var state = { tab: null, dirty: false, lastRunning: false, polling: false };
@@ -526,7 +566,7 @@
             }
 
             function showTab(name) {
-                if (TABS.indexOf(name) < 0) { name = 'overview'; }
+                if (TABS.indexOf(name) < 0) { name = 'home'; }
                 state.tab = name;
                 var panels = page.querySelectorAll('.pf-panel');
                 for (var i = 0; i < panels.length; i++) {
@@ -536,6 +576,9 @@
                 for (var j = 0; j < tabs.length; j++) {
                     tabs[j].setAttribute('aria-selected', tabs[j].getAttribute('data-tab') === name ? 'true' : 'false');
                 }
+                // The guided steps save by themselves.
+                var bar = page.querySelector('.pf-savebar');
+                bar.classList.toggle('pf-hidden', name === 'home' || name === 'about');
             }
 
             function renderMappings() {
@@ -708,64 +751,262 @@
                 return response.json().then(function (body) { return norm(body).message || fallback; }, function () { return fallback; });
             }
 
+            var DE = {"tagline": "Dein Proton Drive, nativ in Jellyfin gestreamt.", "tabHome": "Start", "tabSettings": "Einstellungen", "tabLegacy": "Andere Modi", "tabAbout": "Info", "stepBridgeTitle": "Streaming-Helfer installieren", "stepBridgeText": "Ein kleines Programm aus diesem Projekt, das deine Dateien mit Protons eigenem SDK aus Proton Drive liest.", "btnInstall": "Jetzt installieren", "stepLoginTitle": "Bei Proton anmelden", "stepLoginText": "Du meldest dich auf Protons eigener Website an. Protonfin sieht dein Passwort nie.", "btnNativeLogin": "Mit Proton anmelden", "btnNativeLogout": "Abmelden", "openSignIn": "Proton-Anmeldeseite öffnen", "stepFoldersTitle": "Ordner auswählen", "stepFoldersText": "Wähle die Ordner in Proton Drive mit deinen Filmen und Serien.", "btnNativeBrowse": "Proton Drive durchsuchen", "stepLibraryTitle": "In Jellyfin einfügen", "stepLibraryText": "Füge jeden Ordner einer vorhandenen Bibliothek hinzu oder lege eine neue an. Einstellungen, die ganze Filme laden würden, werden ausgeschaltet.", "entries": "Streaming-Einträge", "btnNativeUpdate": "Jetzt aktualisieren", "mediaInfo": "Medieninfos", "speed": "Verbindung", "speedHint": "Misst, wie schnell ein Film aus deinem Drive ankommt.", "btnSpeed": "Tempo testen", "migrateTitle": "Wechsel von einem eingebundenen oder heruntergeladenen Ordner?", "migrateText": "Übernimmt Gesehen-Markierungen, Fortsetzen-Positionen, Favoriten, Hinzugefügt-Datum und Sammlungen auf die Streaming-Dateien. Zugeordnet wird nach Dateinamen. Auf der Festplatte wird nichts geändert oder gelöscht. Füge zuerst den Streaming-Ordner zur Bibliothek hinzu und warte den Scan ab, danach entferne den alten Ordner selbst aus der Bibliothek.", "btnPreview": "Vorschau", "btnMigrate": "Übernehmen", "playback": "Wiedergabe", "preloadNext": "Nächste Folge vorausladen", "nativeCacheMb": "Zwischenspeicher im RAM (MB)", "nativeCacheMbHelp": "Zuletzt gelesene Teile bleiben im Speicher, Zurückspulen geht sofort.", "nativeReadAhead": "Vorauslesen (Blöcke zu 4 MiB)", "nativeReadAheadHelp": "8 passt für die meisten Anschlüsse.", "expert": "Experteneinstellungen", "nativeEnabled": "Natives Streaming aktiv", "bridgePath": "Pfad zu protonfin-bridge", "bridgePathHelp": "Leer lassen, wenn per Knopf installiert.", "bridgePort": "Lokaler Port", "bridgePortHelp": "Nur von diesem Server erreichbar.", "bridgeCredentialStore": "Ablage der Anmeldesitzung", "nativeRoot": "Bibliotheksordner", "nativeRootHelp": "Leer = Datenordner von Jellyfin.", "look": "Aussehen", "uiLanguage": "Sprache", "legacyNote": "Nicht empfohlen. Das native Streaming auf der Startseite ersetzt diese Modi. Sie bleiben für Sonderfälle wie Musik oder Offline-Kopien.", "mirrorTitle": "Mirror: Kopien mit der Proton Drive CLI herunterladen", "rcloneTitle": "rclone-Mount", "activity": "Aktivität dieser Modi", "save": "Speichern", "unsaved": "Nicht gespeicherte Änderungen"};
+            var MSG = {"en": {"heroInstall": "Install the helper", "heroLogin": "Sign in to Proton", "heroFolders": "Choose folders", "heroLibrary": "Add to Jellyfin", "heroReady": "Ready to stream", "heroUpdating": "Updating library", "heroProblem": "Needs attention", "installed": "Installed", "installing": "Installing…", "manual": "Automatic installation is not available here. Copy protonfin-bridge to the server and set its path under Settings.", "signedIn": "Signed in", "requesting": "Requesting a sign-in link…", "confirmOut": "Sign out of Proton Drive?", "add": "Add", "added": "Added. The library is being built now.", "remove": "Remove", "up": "Up one level", "loading": "Loading…", "noFolders": "No folders chosen yet.", "empty": "This folder has no sub folders.", "newMovies": "New movie library", "newShows": "New show library", "addLib": "Add to library", "inLib": "In library “{0}”", "libAdded": "Added. Jellyfin is scanning now.", "last": "Last update {0}: {1} new, {2} removed, {3} failed.", "never": "Not updated yet.", "infoRun": "Reading {0} of {1}…", "infoDone": "Up to date. Duration, quality and tracks are known.", "infoMissing": "{0} could not be read.", "speedRun": "Measuring…", "speedDone": "Seek took {0} s.", "preview": "{0} items matched, {1} watch states, {2} collections, {3} without a match.", "applied": "Done: {0} items matched, {1} watch states and {2} collections carried over, {3} without a match.", "unmatched": "Without a match: ", "confirmMigrate": "Carry watch history over to the streaming files?"}, "de": {"heroInstall": "Helfer installieren", "heroLogin": "Bei Proton anmelden", "heroFolders": "Ordner wählen", "heroLibrary": "In Jellyfin einfügen", "heroReady": "Bereit zum Streamen", "heroUpdating": "Bibliothek wird aktualisiert", "heroProblem": "Bitte prüfen", "installed": "Installiert", "installing": "Wird installiert…", "manual": "Automatische Installation ist hier nicht möglich. Kopiere protonfin-bridge auf den Server und setze den Pfad unter Einstellungen.", "signedIn": "Angemeldet", "requesting": "Anmeldelink wird geholt…", "confirmOut": "Von Proton Drive abmelden?", "add": "Hinzufügen", "added": "Hinzugefügt. Die Bibliothek wird aufgebaut.", "remove": "Entfernen", "up": "Eine Ebene höher", "loading": "Wird geladen…", "noFolders": "Noch keine Ordner gewählt.", "empty": "Dieser Ordner hat keine Unterordner.", "newMovies": "Neue Filmbibliothek", "newShows": "Neue Serienbibliothek", "addLib": "Zur Bibliothek hinzufügen", "inLib": "In Bibliothek „{0}“", "libAdded": "Hinzugefügt. Jellyfin scannt jetzt.", "last": "Letzte Aktualisierung {0}: {1} neu, {2} entfernt, {3} Fehler.", "never": "Noch nicht aktualisiert.", "infoRun": "{0} von {1} werden gelesen…", "infoDone": "Aktuell. Laufzeit, Qualität und Tonspuren sind bekannt.", "infoMissing": "{0} nicht lesbar.", "speedRun": "Messung läuft…", "speedDone": "Sprung dauerte {0} s.", "preview": "{0} Einträge zugeordnet, {1} Wiedergabestände, {2} Sammlungen, {3} ohne Treffer.", "applied": "Fertig: {0} Einträge zugeordnet, {1} Wiedergabestände und {2} Sammlungen übernommen, {3} ohne Treffer.", "unmatched": "Ohne Treffer: ", "confirmMigrate": "Wiedergabestände auf die Streaming-Dateien übernehmen?"}};
+
+            function lang() {
+                var chosen = $('uiLanguage').value;
+                if (chosen === 'en' || chosen === 'de') { return chosen; }
+                var doc = document.documentElement.lang || navigator.language || 'en';
+                return doc.toLowerCase().indexOf('de') === 0 ? 'de' : 'en';
+            }
+
+            function t(key) {
+                var args = arguments;
+                return String(MSG[lang()][key] || key).replace(/\{(\d)\}/g, function (m, i) { return args[Number(i) + 1]; });
+            }
+
+            function translate() {
+                var german = lang() === 'de';
+                Array.prototype.forEach.call(page.querySelectorAll('[data-i18n]'), function (el) {
+                    if (!el.hasAttribute('data-en')) { el.setAttribute('data-en', el.textContent); }
+                    var key = el.getAttribute('data-i18n');
+                    el.textContent = german && DE[key] ? DE[key] : el.getAttribute('data-en');
+                });
+                translateSettings();
+            }
+
+            var TEXT = {"Theme of this page": "Design dieser Seite", "Auto (follow Jellyfin)": "Automatisch (wie Jellyfin)", "Light": "Hell", "Dark": "Dunkel", "Auto follows your Jellyfin theme.": "Automatisch folgt deinem Jellyfin-Design.", "Accent color": "Akzentfarbe", "A hex color such as #6d4aff. Leave empty for the default.": "Ein Hex-Farbwert wie #6d4aff. Leer lassen für den Standard.", "Density": "Abstände", "Comfortable": "Locker", "Compact": "Kompakt", "Corner radius (px)": "Eckenradius (px)", "Layout": "Anordnung", "Tabs": "Reiter", "One long page": "Eine lange Seite", "Tab shown first": "Zuerst gezeigter Reiter", "Start": "Start", "Settings": "Einstellungen", "Other modes": "Andere Modi", "About": "Info", "Show help texts under the fields": "Hilfetexte unter den Feldern zeigen", "Ask for confirmation before sign out, unmount, and clearing data": "Vor Abmelden, Aushängen und Löschen nachfragen", "Size units": "Größeneinheiten", "Binary (KiB, MiB, GiB)": "Binär (KiB, MiB, GiB)", "Decimal (KB, MB, GB)": "Dezimal (KB, MB, GB)", "Time format": "Zeitformat", "Local time of this browser": "Ortszeit dieses Browsers", "Status refresh interval (seconds)": "Statusabfrage alle (Sekunden)", "Lines shown in logs": "Angezeigte Protokollzeilen", "Log font size (px)": "Schriftgröße im Protokoll (px)", "Security and privacy": "Sicherheit und Datenschutz", "Environment passed to the Proton Drive CLI and rclone": "Umgebungsvariablen für Helfer, CLI und rclone", "Filtered (recommended)": "Gefiltert (empfohlen)", "Everything from the Jellyfin process": "Alles vom Jellyfin-Prozess", "Filtered passes only what these tools need (PATH, HOME, locale, proxy and keychain settings) and keeps other Jellyfin secrets out.": "Gefiltert gibt nur weiter, was die Werkzeuge brauchen, und hält andere Jellyfin-Geheimnisse zurück.", "Hide links, tokens, and passwords in logs and reports": "Links, Token und Passwörter in Protokollen verbergen", "Number of sync reports to keep": "Anzahl aufbewahrter Sync-Berichte", "Tools": "Werkzeuge", "Create diagnostics": "Diagnose erstellen", "Export settings": "Einstellungen exportieren", "Import settings": "Einstellungen importieren", "Diagnostics contain versions and non-sensitive settings and are safe to attach to a bug report. Exported settings leave out environment variables. Imported settings are only applied after you click Save.": "Die Diagnose enthält nur Versionen und unkritische Einstellungen. Exporte lassen Umgebungsvariablen weg. Importe gelten erst nach dem Speichern.", "File readable only by Jellyfin (unencrypted)": "Datei, die nur Jellyfin lesen kann (unverschlüsselt)", "Log": "Protokoll"};
+
+            /** Translates the plain labels of the settings tab, including the ones Jellyfin creates. */
+            function translateSettings() {
+                var german = lang() === 'de';
+                var nodes = page.querySelectorAll('[data-panel="settings"] label, [data-panel="settings"] label span, [data-panel="settings"] h3, [data-panel="settings"] summary, [data-panel="settings"] button span, [data-panel="settings"] option, [data-panel="settings"] .fieldDescription');
+                Array.prototype.forEach.call(nodes, function (el) {
+                    if (el.children.length || el.hasAttribute('data-i18n')) { return; }
+                    var english = el.getAttribute('data-text') || el.textContent.trim();
+                    if (!TEXT[english]) { return; }
+                    el.setAttribute('data-text', english);
+                    el.textContent = german ? TEXT[english] : english;
+                });
+            }
+
+            function element(tag, className, text) {
+                var el = document.createElement(tag);
+                if (className) { el.className = className; }
+                if (text !== undefined) { el.textContent = text; }
+                return el;
+            }
+
+            function button(label, primary, action) {
+                var b = element('button', 'pf-btn' + (primary ? ' pf-primary' : ''), label);
+                b.type = 'button';
+                b.addEventListener('click', action);
+                return b;
+            }
+
+            /** Saves at once, so that the guided steps need no extra click. */
+            function persist() {
+                return ApiClient.getPluginConfiguration(pluginId).then(function (config) {
+                    return ApiClient.updatePluginConfiguration(pluginId, collectSettings(config));
+                }).then(function () {
+                    state.dirty = false;
+                    $('dirtyFlag').classList.remove('pf-show');
+                });
+            }
+
+            function ensureEnabled() {
+                if ($('nativeEnabled').checked) { return Promise.resolve(); }
+                $('nativeEnabled').checked = true;
+                return persist();
+            }
+
             function nativeFailed(response) {
                 return errorText(response).then(function (text) { setText('nativeMessage', text); });
             }
 
+            function markStep(id, done, next) {
+                var step = $(id);
+                step.classList.toggle('pf-done', done);
+                step.classList.toggle('pf-next', !done && next);
+                var num = step.querySelector('.pf-num');
+                num.textContent = done ? '✓' : num.getAttribute('data-num');
+            }
+
             function refreshNative() {
-                return api('GET', 'Protonfin/Native/Status').then(function (s) {
-                    setText('nativeChip', !s.enabled ? 'Off' : !s.running ? 'Stopped' : s.signedIn ? 'Connected' : 'Signed out');
-                    setText('nativeMessage', s.message || '');
-                    var link = $('nativeLoginLink');
-                    var waiting = s.loginState === 'waiting' && /^https:\/\/account\.proton\.me\//.test(s.loginUrl || '');
-                    link.style.display = waiting ? '' : 'none';
-                    if (waiting) { link.href = s.loginUrl; } else { link.removeAttribute('href'); }
-                    var text = 'Library folder: ' + s.libraryRoot + '.';
-                    if (s.updating) { text += ' Updating...'; }
-                    var last = s.lastUpdate;
-                    if (last) {
-                        text += ' Last update: ' + last.added + ' added, ' + last.removed + ' removed, ' + last.unchanged + ' unchanged, ' + last.failed + ' failed.';
-                        if ((last.errors || []).length) { text += ' ' + last.errors.slice(0, 3).join(' '); }
-                        if ((last.warnings || []).length) { text += ' ' + last.warnings.slice(0, 3).join(' '); }
-                    }
-                    setText('nativeSummary', text);
+                return api('GET', 'Protonfin/Native/Status').then(renderNative);
+            }
+
+            function renderNative(s) {
+                var installed = !!s.bridgeFound;
+                var signedIn = !!(s.running && s.signedIn);
+                var chosen = mappings.some(function (m) { return m.Enabled !== false && m.Name && m.RemotePath; });
+                var added = state.libraries && state.libraries.folders.length > 0 && state.libraries.folders.every(function (f) { return f.library; });
+                var steps = [installed, signedIn, chosen, !!added];
+                var next = steps.indexOf(false);
+                ['stepBridge', 'stepLogin', 'stepFolders', 'stepLibrary'].forEach(function (id, i) { markStep(id, steps[i], i === next); });
+
+                $('btnInstall').style.display = installed || !s.canInstall ? 'none' : '';
+                $('btnInstall').disabled = !!s.installing;
+                if (!state.installFailed) { setText('installMessage', installed ? t('installed') : s.installing ? t('installing') : s.canInstall ? '' : t('manual')); }
+                $('btnNativeLogin').style.display = signedIn ? 'none' : '';
+                $('btnNativeLogin').disabled = !installed || s.loginState === 'waiting';
+                $('btnNativeLogout').style.display = signedIn ? '' : 'none';
+                $('btnNativeBrowse').disabled = !signedIn;
+                $('btnNativeUpdate').disabled = !signedIn || !!s.updating;
+                $('btnSpeed').disabled = !signedIn || !s.items || !!state.measuring;
+
+                var waiting = s.loginState === 'waiting' && /^https:\/\/account\.proton\.me\//.test(s.loginUrl || '');
+                var link = $('nativeLoginLink');
+                link.style.display = waiting && !signedIn ? '' : 'none';
+                if (waiting) { link.href = s.loginUrl; } else { link.removeAttribute('href'); }
+                setText('nativeMessage', signedIn ? t('signedIn') : (s.enabled && installed ? s.message || '' : ''));
+
+                setText('statItems', String(s.items || 0));
+                var last = s.lastUpdate;
+                var updateText = last ? t('last', formatTime(last.finishedAt), last.added, last.removed, last.failed) : (s.items ? '' : t('never'));
+                if (last && (last.errors || []).length) { updateText += ' ' + last.errors.slice(0, 2).join(' '); }
+                setText('statUpdate', updateText);
+                var info = s.mediaInfo || {};
+                $('infoProgress').style.width = (info.total ? Math.round(100 * info.done / info.total) : (s.items ? 100 : 0)) + '%';
+                setText('infoText', info.running ? t('infoRun', info.done, info.total) : info.failed ? t('infoMissing', info.failed) : s.items ? t('infoDone') : '');
+                setText('bridgeLog', tail(s.log));
+
+                var hero = !installed ? ['heroInstall', ''] : !s.enabled ? ['heroLogin', ''] : !s.running ? ['heroProblem', 'pf-err'] : !signedIn ? ['heroLogin', ''] :
+                    !chosen ? ['heroFolders', ''] : s.updating ? ['heroUpdating', 'pf-ok'] : !added ? ['heroLibrary', ''] : last && last.failed ? ['heroProblem', 'pf-err'] : ['heroReady', 'pf-ok'];
+                setText('heroState', t(hero[0]));
+                $('heroState').className = 'pf-state ' + hero[1];
+
+                if (state.wasUpdating && !s.updating) { loadLibraries(); }
+                state.wasUpdating = !!s.updating;
+            }
+
+            function renderChosen() {
+                var box = $('chosenFolders');
+                box.textContent = '';
+                var list = mappings.filter(function (m) { return m.RemotePath; });
+                if (!list.length) { box.appendChild(element('div', 'pf-muted', t('noFolders'))); }
+                list.forEach(function (m) {
+                    var row = element('div', 'pf-item');
+                    row.appendChild(element('span', '', '📁 ' + m.Name + '  ·  ' + m.RemotePath));
+                    row.appendChild(button(t('remove'), false, function () {
+                        mappings.splice(mappings.indexOf(m), 1);
+                        renderMappings();
+                        renderChosen();
+                        persist().then(loadLibraries);
+                    }));
+                    box.appendChild(row);
+                });
+            }
+
+            function chooseFolder(name, path) {
+                var taken = mappings.map(function (m) { return (m.Name || '').toLowerCase(); });
+                var unique = name;
+                for (var i = 2; taken.indexOf(unique.toLowerCase()) >= 0; i++) { unique = name + ' ' + i; }
+                mappings.push({ Name: unique, RemotePath: path, Enabled: true });
+                renderMappings();
+                renderChosen();
+                persist().then(function () {
+                    setText('folderMessage', t('added'));
+                    return api('POST', 'Protonfin/Native/Update').then(refreshNative, nativeFailed).then(loadLibraries);
                 });
             }
 
             function nativeBrowse(path) {
-                $('nativeBrowsePath').value = path;
                 var box = $('nativeBrowseResults');
-                box.textContent = 'Loading...';
-                api('GET', 'Protonfin/Native/Browse?path=' + encodeURIComponent(path)).then(function (data) {
+                box.textContent = t('loading');
+                ensureEnabled().then(function () { return api('GET', 'Protonfin/Native/Browse?path=' + encodeURIComponent(path)); }).then(function (data) {
                     box.textContent = '';
-                    function link(label, action) {
-                        var a = document.createElement('a');
-                        a.href = '#';
-                        a.textContent = label;
-                        a.addEventListener('click', function (e) { e.preventDefault(); action(); });
-                        return a;
-                    }
-                    function line() {
-                        var div = document.createElement('div');
-                        div.style.margin = '0.25em 0';
-                        box.appendChild(div);
-                        return div;
-                    }
                     var parent = data.path.replace(/\/[^\/]*$/, '');
-                    if (parent) { line().appendChild(link('.. (up)', function () { nativeBrowse(parent); })); }
-                    (data.entries || []).forEach(function (entry) {
-                        var row = line();
+                    if (parent) {
+                        var upRow = element('div', 'pf-item');
+                        upRow.appendChild(button('↑ ' + t('up'), false, function () { nativeBrowse(parent); }));
+                        upRow.appendChild(element('span', 'pf-muted', data.path));
+                        box.appendChild(upRow);
+                    }
+                    var folders = (data.entries || []).filter(function (e) { return e.isFolder; });
+                    if (!folders.length) { box.appendChild(element('div', 'pf-muted', t('empty'))); }
+                    folders.forEach(function (entry) {
+                        var row = element('div', 'pf-item');
                         var child = data.path + '/' + entry.name.replace(/\//g, '\\/');
-                        if (!entry.isFolder) { row.textContent = entry.name; return; }
-                        row.appendChild(link(entry.name + '/', function () { nativeBrowse(child); }));
-                        row.appendChild(link(' [add this folder]', function () {
-                            mappings.push({ Name: entry.name, RemotePath: child, Enabled: true });
-                            renderMappings();
-                            markDirty();
-                            setText('nativeMessage', 'Added. Click Save, then Update library now.');
-                        }));
+                        var open = element('a', '', '📁 ' + entry.name);
+                        open.href = '#';
+                        open.addEventListener('click', function (e) { e.preventDefault(); nativeBrowse(child); });
+                        row.appendChild(open);
+                        var chosen = mappings.some(function (m) { return m.RemotePath === child; });
+                        var add = button(chosen ? '✓' : t('add'), !chosen, function () { add.disabled = true; add.textContent = '✓'; chooseFolder(entry.name, child); });
+                        add.disabled = chosen;
+                        row.appendChild(add);
+                        box.appendChild(row);
                     });
                 }, function (response) { box.textContent = ''; nativeFailed(response); });
+            }
+
+            function loadLibraries() {
+                return api('GET', 'Protonfin/Native/Libraries').then(function (data) {
+                    state.libraries = data;
+                    var rows = $('libraryRows');
+                    rows.textContent = '';
+                    var select = $('migrateNew');
+                    var previous = select.value;
+                    select.textContent = '';
+                    (data.folders || []).forEach(function (folder) {
+                        var option = element('option', '', folder.name);
+                        option.value = folder.name;
+                        select.appendChild(option);
+
+                        var row = element('div', 'pf-item');
+                        row.appendChild(element('span', '', folder.name));
+                        if (folder.library) {
+                            row.appendChild(element('span', 'pf-chip pf-ok', t('inLib', folder.library)));
+                        } else {
+                            var pick = element('select', 'pf-input pf-nodirty');
+                            (data.libraries || []).forEach(function (lib) {
+                                var o = element('option', '', lib.name);
+                                o.value = JSON.stringify([lib.name, lib.type]);
+                                if (lib.name.toLowerCase() === folder.name.toLowerCase()) { o.selected = true; }
+                                pick.appendChild(o);
+                            });
+                            var taken = (data.libraries || []).map(function (l) { return l.name.toLowerCase(); });
+                            var fresh = taken.indexOf(folder.name.toLowerCase()) >= 0 ? folder.name + ' (Proton)' : folder.name;
+                            [['movies', t('newMovies')], ['tvshows', t('newShows')]].forEach(function (kind) {
+                                var o = element('option', '', '+ ' + kind[1] + ' „' + fresh + '“');
+                                o.value = JSON.stringify([fresh, kind[0]]);
+                                if (kind[0] === (/show|serie|tv/i.test(folder.name) ? 'tvshows' : 'movies') && taken.indexOf(folder.name.toLowerCase()) < 0) { o.selected = true; }
+                                pick.appendChild(o);
+                            });
+                            var group = element('span', 'pf-actions');
+                            group.appendChild(pick);
+                            group.appendChild(button(t('addLib'), true, function (event) {
+                                var choice = JSON.parse(pick.value);
+                                event.currentTarget.disabled = true;
+                                api('POST', 'Protonfin/Native/Libraries?folder=' + encodeURIComponent(folder.name) + '&library=' + encodeURIComponent(choice[0]) + '&type=' + encodeURIComponent(choice[1]))
+                                    .then(function () { setText('libraryMessage', t('libAdded')); loadLibraries(); }, function (r) { errorText(r).then(function (m) { setText('libraryMessage', m); }); });
+                            }));
+                            row.appendChild(group);
+                        }
+                        rows.appendChild(row);
+                    });
+                    if (previous) { select.value = previous; }
+                    if (!(data.folders || []).length) { rows.appendChild(element('div', 'pf-muted', t('noFolders'))); }
+                });
+            }
+
+            function migrate(apply) {
+                var old = $('migrateOld').value.trim();
+                var folder = $('migrateNew').value;
+                if (!old || !folder || (apply && !confirmAction(t('confirmMigrate')))) { return; }
+                setText('migrateResult', t('loading'));
+                api('POST', 'Protonfin/Native/Migrate?oldFolder=' + encodeURIComponent(old) + '&folder=' + encodeURIComponent(folder) + '&apply=' + apply).then(function (r) {
+                    var text = t(apply ? 'applied' : 'preview', r.matched, r.watchStates, r.collections, r.unmatched);
+                    if ((r.unmatchedNames || []).length) { text += ' ' + t('unmatched') + r.unmatchedNames.slice(0, 8).join(', '); }
+                    setText('migrateResult', text);
+                }, function (response) { errorText(response).then(function (m) { setText('migrateResult', m); }); });
+            }
+
+            function startNative() {
+                renderChosen();
+                return loadLibraries().then(refreshNative);
             }
 
             function schedule() {
@@ -774,7 +1015,7 @@
                 (function tick() {
                     setTimeout(function () {
                         if (!document.body.contains(page)) { state.polling = false; return; }
-                        refreshStatus().then(function () { return state.tab === 'native' ? refreshNative() : null; }).then(tick, tick);
+                        refreshStatus().then(function () { return state.tab === 'home' || state.tab === 'settings' ? refreshNative() : null; }).then(tick, tick);
                     }, ui().refresh * 1000);
                 })();
             }
@@ -784,7 +1025,7 @@
                 return ApiClient.getPluginConfiguration(pluginId).then(function (config) {
                     applyToForm(config);
                     applyAppearance();
-                    if (state.tab === null) { showTab(cfgGet(config, 'UiDefaultTab') || 'overview'); }
+                    if (state.tab === null) { showTab(cfgGet(config, 'UiDefaultTab') || 'home'); }
                     state.dirty = false;
                     $('dirtyFlag').classList.remove('pf-show');
                     Dashboard.hideLoadingMsg();
@@ -915,12 +1156,13 @@
             }
 
             page.addEventListener('pageshow', function () {
-                loadConfig().then(function () { return Promise.all([refreshStatus(), loadHistory(), refreshNative()]); });
+                loadConfig().then(function () { translate(); return Promise.all([refreshStatus(), loadHistory(), startNative()]); });
                 schedule();
             });
 
             page.addEventListener('input', function (event) {
-                if (event.target && event.target.id === 'importFile') { return; }
+                var target = event.target;
+                if (target && (target.id === 'importFile' || (target.id || '').indexOf('migrate') === 0 || (target.className || '').indexOf('pf-nodirty') >= 0)) { return; }
                 markDirty();
                 var id = event.target && event.target.id;
                 if (id && id.indexOf('ui') === 0) { applyAppearance(); }
@@ -928,6 +1170,7 @@
             page.addEventListener('change', function (event) {
                 var id = event.target && event.target.id;
                 if (id && id.indexOf('ui') === 0) { applyAppearance(); }
+                if (id === 'uiLanguage') { translate(); renderChosen(); loadLibraries().then(refreshNative); }
             });
 
             $('uiAccentPicker').addEventListener('input', function () {
@@ -937,24 +1180,46 @@
             });
 
             var tabButtons = page.querySelectorAll('.pf-tab');
-            for (var t = 0; t < tabButtons.length; t++) {
-                tabButtons[t].addEventListener('click', function (event) { showTab(event.currentTarget.getAttribute('data-tab')); });
+            for (var b = 0; b < tabButtons.length; b++) {
+                tabButtons[b].addEventListener('click', function (event) { showTab(event.currentTarget.getAttribute('data-tab')); });
             }
 
             $('ProtonfinForm').addEventListener('submit', saveConfig);
             $('btnCheck').addEventListener('click', check);
+            $('btnInstall').addEventListener('click', function () {
+                state.installFailed = false;
+                setText('installMessage', t('installing'));
+                $('btnInstall').disabled = true;
+                api('POST', 'Protonfin/Native/InstallBridge').then(function () { return ensureEnabled().then(refreshNative); }, function (response) {
+                    state.installFailed = true;
+                    $('btnInstall').disabled = false;
+                    errorText(response).then(function (m) { setText('installMessage', m); });
+                });
+            });
             $('btnNativeLogin').addEventListener('click', function () {
-                setText('nativeMessage', 'Requesting a sign-in link...');
-                api('POST', 'Protonfin/Native/Login').then(refreshNative, nativeFailed);
+                setText('nativeMessage', t('requesting'));
+                ensureEnabled().then(function () { return api('POST', 'Protonfin/Native/Login'); }).then(refreshNative, nativeFailed);
             });
             $('btnNativeLogout').addEventListener('click', function () {
-                if (!confirmAction('Sign out of Proton Drive?')) { return; }
+                if (!confirmAction(t('confirmOut'))) { return; }
                 api('POST', 'Protonfin/Native/Logout').then(refreshNative, nativeFailed);
             });
             $('btnNativeUpdate').addEventListener('click', function () {
                 api('POST', 'Protonfin/Native/Update').then(refreshNative, nativeFailed);
             });
-            $('btnNativeBrowse').addEventListener('click', function () { nativeBrowse($('nativeBrowsePath').value.trim() || '/my-files'); });
+            $('btnNativeBrowse').addEventListener('click', function () { nativeBrowse('/my-files'); });
+            $('btnSpeed').addEventListener('click', function () {
+                state.measuring = true;
+                $('btnSpeed').disabled = true;
+                setText('speedText', t('speedRun'));
+                api('POST', 'Protonfin/Native/SpeedTest').then(function (r) {
+                    state.measuring = false;
+                    setText('statSpeed', r.megabitPerSecond + ' Mbit/s');
+                    setText('speedText', t('speedDone', r.seekSeconds));
+                }, function (response) { state.measuring = false; errorText(response).then(function (m) { setText('speedText', m); }); });
+            });
+            $('btnPreview').addEventListener('click', function () { migrate(false); });
+            $('btnMigrate').addEventListener('click', function () { migrate(true); });
             $('btnLogin').addEventListener('click', function () {
                 api('POST', 'Protonfin/Login/Start').then(function () { refreshStatus(); });
             });

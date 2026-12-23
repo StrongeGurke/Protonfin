@@ -1,6 +1,6 @@
 # Security Policy
 
-Protonfin is in beta. Only the latest release receives fixes.
+Only the latest release receives fixes.
 
 | Version | Supported |
 | --- | --- |

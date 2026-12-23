@@ -34,6 +34,6 @@ See [docs/TESTING.md](docs/TESTING.md) for the isolated end to end test.
 
 1. Update `CHANGELOG.md`.
 2. Create and push a tag named `vMAJOR.MINOR.PATCH`, for example `v0.1.1`.
-3. The release workflow builds both ABIs, publishes a GitHub pre-release with the zip files, and updates `manifest.json`, which is what Jellyfin's plugin repository reads.
+3. The release workflow builds the bridge and both ABIs, pins the bridge checksums into the plugin, publishes a GitHub release, and updates `manifest.json`, which is what Jellyfin's plugin repository reads.
 
 Each release produces two plugin versions: `MAJOR.MINOR.PATCH.0` for Jellyfin 10.11 and `MAJOR.MINOR.PATCH.1` for Jellyfin 12. The Jellyfin 12 build always has the higher number so servers upgrading from 10.11 to 12 are offered the correct build.
