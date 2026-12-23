@@ -2,6 +2,11 @@
 
 All notable changes to this project are documented here.
 
+## [1.0.2]
+
+- Fix a CodeQL code scanning alert about path escaping in the folder browser.
+- English only README, and release notes taken from this changelog.
+
 ## [1.0.1]
 
 - Watch history migration also matches folders whose names contain characters such as a colon.

@@ -912,6 +912,12 @@
                 });
             }
 
+            // Proton's path syntax knows one escape, "\/" for a slash inside a name. A backslash is an
+            // ordinary character there, so it must not be doubled.
+            function childPath(parent, name) {
+                return parent + '/' + name.split('/').join('\\/');
+            }
+
             function nativeBrowse(path) {
                 var box = $('nativeBrowseResults');
                 box.textContent = t('loading');
@@ -928,7 +934,7 @@
                     if (!folders.length) { box.appendChild(element('div', 'pf-muted', t('empty'))); }
                     folders.forEach(function (entry) {
                         var row = element('div', 'pf-item');
-                        var child = data.path + '/' + entry.name.replace(/\//g, '\\/');
+                        var child = childPath(data.path, entry.name);
                         var open = element('a', '', '📁 ' + entry.name);
                         open.href = '#';
                         open.addEventListener('click', function (e) { e.preventDefault(); nativeBrowse(child); });

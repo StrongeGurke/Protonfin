@@ -13,8 +13,6 @@
 
 > **Unofficial project.** Protonfin is not affiliated with, endorsed by, or supported by Proton AG or the Jellyfin project. Proton supports third-party use of its Drive SDK only for **personal, non-commercial** projects.
 
-**Deutsch:** Protonfin spielt Filme, Serien und Musik direkt aus Proton Drive in Jellyfin ab. Die Einrichtung sind vier Knöpfe auf einer Seite, auf Deutsch oder Englisch. [Zur Kurzanleitung](#kurzanleitung-deutsch).
-
 ## Setup in four steps
 
 1. **Install the plugin.** In Jellyfin open **Dashboard > Plugins > Repositories**, add `https://raw.githubusercontent.com/StrongeGurke/Protonfin/main/manifest.json`, install **Protonfin** from the catalog, and restart Jellyfin.
@@ -23,13 +21,6 @@
 4. **Browse Proton Drive**, click **Add** next to your folders, then **Add to library**.
 
 That is all. New files appear within an hour, or at once with **Update now**.
-
-## Kurzanleitung (Deutsch)
-
-1. In Jellyfin unter **Dashboard > Plugins > Repositories** die Adresse `https://raw.githubusercontent.com/StrongeGurke/Protonfin/main/manifest.json` hinzufügen, **Protonfin** aus dem Katalog installieren und Jellyfin neu starten.
-2. Im Menü **Protonfin** öffnen und **Jetzt installieren** klicken.
-3. **Mit Proton anmelden** klicken und dich auf Protons Website anmelden.
-4. **Proton Drive durchsuchen**, bei deinen Ordnern **Hinzufügen** und danach **Zur Bibliothek hinzufügen** klicken.
 
 ## Features
 
@@ -54,6 +45,7 @@ Proton Drive is end-to-end encrypted, so something on your server has to decrypt
 
 ## Good to know
 
+- Want subtitles only for foreign audio? In Jellyfin open **Profile > Subtitles**, set the preferred language and choose **Smart**.
 - Keep **trickplay images** and **chapter image extraction** off for these libraries: they read whole films. The **Add to library** button does this for you.
 - The sign-in session is stored on your server, readable only by the Jellyfin user. Choose `pass` in the expert settings to encrypt it.
 - While seeking, block checksums and the uploader signature are not verified (an SDK limitation). The data is still decrypted with your keys.
