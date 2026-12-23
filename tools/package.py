@@ -9,11 +9,13 @@ from datetime import datetime, timezone
 GUID = "c0ad8f38-0b15-459c-a423-acf8763534ce"
 NAME = "Protonfin"
 DLL = "Jellyfin.Plugin.Protonfin.dll"
+DEVELOPER = "StrongeGurke"
 REPO = "https://github.com/StrongeGurke/Protonfin"
 ABIS = {
     "10.11": {"target_abi": "10.11.0.0", "revision": 0},
     "12": {"target_abi": "12.0.0.0", "revision": 1},
 }
+ICON = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "assets", "icon.png")
 IMAGE_URL = "https://raw.githubusercontent.com/StrongeGurke/Protonfin/main/assets/icon.png"
 OVERVIEW = "Watch your Proton Drive in Jellyfin, streamed natively in original quality."
 DESCRIPTION = (
@@ -37,12 +39,13 @@ def build_zip(abi, publish_dir, base_version, out_dir, changelog):
         "guid": GUID,
         "name": NAME,
         "overview": OVERVIEW,
-        "owner": NAME,
+        "owner": DEVELOPER,
         "targetAbi": info["target_abi"],
         "timestamp": timestamp,
         "version": version,
         "status": "Active",
         "autoUpdate": True,
+        "imagePath": "icon.png",
         "assemblies": [DLL],
     }
     os.makedirs(out_dir, exist_ok=True)
@@ -50,6 +53,7 @@ def build_zip(abi, publish_dir, base_version, out_dir, changelog):
     zip_path = os.path.join(out_dir, zip_name)
     with zipfile.ZipFile(zip_path, "w", zipfile.ZIP_DEFLATED) as archive:
         archive.write(dll_path, DLL)
+        archive.write(ICON, "icon.png")
         archive.writestr("meta.json", json.dumps(meta, indent=2))
     with open(zip_path, "rb") as handle:
         checksum = hashlib.md5(handle.read()).hexdigest()
@@ -82,7 +86,7 @@ def update_manifest(manifest_path, entry_files):
             "name": NAME,
             "description": DESCRIPTION,
             "overview": OVERVIEW,
-            "owner": NAME,
+            "owner": DEVELOPER,
             "category": "General",
             "imageUrl": IMAGE_URL,
         }

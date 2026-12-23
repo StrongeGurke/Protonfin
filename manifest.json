@@ -166,7 +166,7 @@
     "name": "Protonfin",
     "description": "Streams films, series and music from Proton Drive natively through Proton's Drive SDK, without downloading them. Guided setup on one page. Unofficial third-party plugin, not affiliated with or endorsed by Proton AG or the Jellyfin project. For personal, non-commercial use.",
     "overview": "Watch your Proton Drive in Jellyfin, streamed natively in original quality.",
-    "owner": "Protonfin",
+    "owner": "StrongeGurke",
     "category": "General",
     "imageUrl": "https://raw.githubusercontent.com/StrongeGurke/Protonfin/main/assets/icon.png"
   }

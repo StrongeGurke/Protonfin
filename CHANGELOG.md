@@ -2,6 +2,10 @@
 
 All notable changes to this project are documented here.
 
+## [1.0.3]
+
+- The dashboard shows the plugin image and the developer, also after installing from a zip file.
+
 ## [1.0.2]
 
 - Fix a CodeQL code scanning alert about path escaping in the folder browser.
