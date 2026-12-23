@@ -41,7 +41,7 @@ def build(env, abi):
 
 def make_media(env):
     movies = env.work / "remote" / "Movies"
-    for folder in ("Test Movie (2020)", "Long Film (2021)"):
+    for folder in ("Test Movie (2020)", "Long: Film (2021)"):
         (movies / folder).mkdir(parents=True, exist_ok=True)
 
     def make(path, seconds, extra):
@@ -53,10 +53,10 @@ def make_media(env):
 
     make(movies / "Test Movie (2020)" / "Test Movie (2020).mp4", 5, ["-pix_fmt", "yuv420p", "-movflags", "+faststart"])
     # Several 4 MiB blocks, so that seeking and read ahead are really exercised.
-    make(movies / "Long Film (2021)" / "Long Film (2021).mkv", 120, ["-pix_fmt", "yuv420p", "-b:v", "1500k", "-minrate", "1500k",
+    make(movies / "Long: Film (2021)" / "Long Film (2021).mkv", 120, ["-pix_fmt", "yuv420p", "-b:v", "1500k", "-minrate", "1500k",
                                                               "-maxrate", "1500k", "-bufsize", "3000k", "-x264-params", "nal-hrd=cbr"])
     (movies / "Test Movie (2020)" / "Test Movie (2020).en.srt").write_text("1\n00:00:00,000 --> 00:00:01,000\nHello\n")
-    (movies / "Long Film (2021)" / "notes.txt").write_bytes(b"x" * 100)
+    (movies / "Long: Film (2021)" / "notes.txt").write_bytes(b"x" * 100)
     album = env.work / "remote" / "Music" / "Test Artist" / "Test Album"
     album.mkdir(parents=True, exist_ok=True)
     sh(["docker", "run", "--rm", "--label", f"{PREFIX}=1", "--entrypoint", FFMPEG, "-v", f"{album}:/out", env.image,
@@ -181,7 +181,7 @@ def main():
         def library():
             report = update()
             assert report["failed"] == 0 and report["added"] == 3, report
-            strm = dexec("cat", f"{native_root}/Movies/Long Film (2021)/Long Film (2021).strm").stdout.strip()
+            strm = dexec("cat", f"{native_root}/Movies/Long_ Film (2021)/Long Film (2021).strm").stdout.strip()
             assert strm.startswith("http://127.0.0.1:8765/s/"), "unexpected link"
             files = dexec("sh", "-c", f"find {native_root} -type f | wc -l; du -sk {native_root} | cut -f1").stdout.split()
             assert files[0] == "3" and int(files[1]) < 100, f"library holds {files}"
@@ -223,6 +223,8 @@ def main():
             env.api.json("POST", f"/UserItems/{old['Id']}/UserData?userId={env.user_id}", {"Played": True, "IsFavorite": True, "PlayCount": 3})
             box = env.api.json("POST", f"/Collections?name=Box&ids={old['Id']}")
             wait_for(lambda: env.api.json("GET", f"/Items?userId={env.user_id}&ParentId={box['Id']}")["Items"], 60, 2, "the collection")
+            # Jellyfin still refreshes a new collection for a moment and would write the old list again.
+            time.sleep(15)
             query = "/Protonfin/Native/Migrate?oldFolder=/remote/Movies&folder=Movies&apply="
             preview = wait_for(lambda: (lambda p: p["collections"] and p)(env.api.json("POST", query + "false")), 60, 2, "the collection in the preview")
             assert preview["matched"] == 2 and preview["watchStates"] >= 1 and preview["collections"] == 1 and not preview["unmatched"], preview
@@ -294,7 +296,7 @@ def main():
         def whole_and_seek():
             details = []
             for name, item in movies().items():
-                folder = "Test Movie (2020)" if "Test Movie" in item["Path"] else "Long Film (2021)"
+                folder = "Test Movie (2020)" if "Test Movie" in item["Path"] else "Long: Film (2021)"
                 data = source_file(folder).read_bytes()
                 code, _, body = stream(item["Id"])
                 assert code == 200 and digest(body) == digest(data), f"{name}: {code}, {len(body)} of {len(data)} bytes differ"
@@ -353,7 +355,7 @@ def main():
             assert report["removed"] == 2, report
             left = dexec("find", native_root, "-type", "f").stdout
             assert "Test Movie" not in left and "Long Film" in left, left
-            shutil.rmtree(env.work / "remote" / "Movies" / "Long Film (2021)")
+            shutil.rmtree(env.work / "remote" / "Movies" / "Long: Film (2021)")
             report = update()
             assert report["removed"] == 0, f"an empty listing must not wipe the library: {report}"
             return "removed entries follow Proton Drive; an empty account does not wipe the library"

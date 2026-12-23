@@ -156,7 +156,9 @@ public sealed class LibraryMigration
                 relative = Path.Combine(Path.GetDirectoryName(relative) ?? string.Empty, Path.GetFileNameWithoutExtension(relative));
             }
 
-            result.TryAdd(relative, item);
+            // Streaming folders use sanitized names, for example a colon becomes an underscore.
+            var key = string.Join('/', relative.Split(Path.DirectorySeparatorChar).Select(part => PathSafety.SanitizeName(part) ?? part));
+            result.TryAdd(key, item);
         }
 
         return result;

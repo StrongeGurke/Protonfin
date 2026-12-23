@@ -2,6 +2,10 @@
 
 All notable changes to this project are documented here.
 
+## [1.0.1]
+
+- Watch history migration also matches folders whose names contain characters such as a colon.
+
 ## [1.0.0]
 
 First stable release. Native streaming is now the recommended way.
