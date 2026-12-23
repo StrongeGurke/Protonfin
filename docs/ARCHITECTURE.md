@@ -1,6 +1,6 @@
 # Architecture
 
-Protonfin is a Jellyfin plugin written in C#. It has two independent features that share the settings page and some infrastructure.
+Protonfin is a Jellyfin plugin written in C#. It has three independent features that share the settings page and some infrastructure.
 
 ## Components
 
@@ -8,6 +8,7 @@ Protonfin is a Jellyfin plugin written in C#. It has two independent features th
 - **API controller** (`Api/ProtonfinController.cs`): administrator-only endpoints used by the settings page (status, sync, mount, tests, history, diagnostics).
 - **Mirror** (`Services/SyncEngine.cs`, `ProtonDriveClient.cs`, `CliRunner.cs`, `ListingParser.cs`): walks the selected Proton Drive folders with the Proton Drive CLI, downloads new and changed files one at a time into a temporary folder, verifies them, and moves them into the mirror. A manifest tracks what was downloaded so deletion only affects tracked files.
 - **Stream** (`Services/MountManager.cs`, `MountHostedService.cs`, `MountArguments.cs`, `MountProbe.cs`): starts and supervises a read-only `rclone mount`, removes stale mounts, retries with backoff, and unmounts on shutdown.
+- **Native** (`bridge/`, `Services/Bridge*.cs`, `NativeSync*.cs`, `Api/NativeController.cs`, `Api/PlaybackInfoFilter.cs`): the bridge (TypeScript, compiled with Bun against the Proton Drive SDK) serves signed per file links with HTTP range support on the loopback interface. The plugin supervises it, writes .strm libraries, and tells players to have Jellyfin relay the stream. Data flow: player, Jellyfin, bridge, Proton Drive.
 - **Scheduling**: a Jellyfin scheduled task for the mirror sync and hosted services for the mount watchdog and the optional startup sync.
 - **Safety helpers**: `PathSafety` (sanitising names, keeping writes inside the mirror), `LogRedactor`, `ProcessEnvironment` (filtered environment for child processes), `GlobMatcher`, `CacheCleaner`.
 

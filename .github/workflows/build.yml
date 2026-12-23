@@ -32,6 +32,19 @@ jobs:
       - name: Build
         run: dotnet build src/Jellyfin.Plugin.Protonfin -c Release -p:JellyfinAbi=${{ matrix.abi }}
 
+  bridge:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: "1.4.5"
+      - name: Test stream server
+        run: cd bridge && bun test
+      - name: Build against the Proton Drive SDK
+        run: bridge/build.sh bun-linux-x64-baseline
+
   validate:
     runs-on: ubuntu-latest
     timeout-minutes: 5

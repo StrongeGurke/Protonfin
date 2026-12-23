@@ -2,6 +2,14 @@
 
 All notable changes to this project are documented here.
 
+## [0.5.0] - Beta
+
+- New Native mode: plays directly from Proton Drive through the Protonfin bridge, a small local service built on Proton's own Drive SDK and the sign-in code of the official CLI. No rclone, no FUSE, no full downloads.
+- The bridge reads 4 MiB blocks on demand, reads ahead in parallel, keeps a memory cache, supports seeking, and follows Proton Drive events instead of rescanning.
+- Libraries contain .strm files plus real copies of subtitles, NFO files, and artwork. Jellyfin relays the stream, so the bridge never needs to be reachable from the network.
+- New scheduled task "Update Proton Drive streaming library" (hourly).
+- New end to end test for Native mode (tests/e2e/native.py) and unit tests for the stream server.
+
 ## [0.4.0] - Beta
 
 - Much faster mirroring: files from the same Proton Drive folder are downloaded in one Proton Drive CLI call instead of one call per file. Failed files are retried one by one. The batch size is configurable.

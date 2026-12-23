@@ -2,6 +2,10 @@
 
 The official Jellyfin image contains neither the Proton Drive CLI, nor rclone, nor FUSE. This page shows an example setup. Adapt paths and versions to your system. Examples assume an x86-64 host; for ARM use the matching rclone download.
 
+## Native mode
+
+Works with the official Jellyfin image (glibc based). No FUSE and no extra privileges are needed. Put the bridge on the config volume, for example `./config/protonfin-bridge`, make it executable, and enter `/config/protonfin-bridge` on the plugin page.
+
 ## Stream mode (rclone)
 
 Stream mode needs rclone, FUSE inside the container, and permission to mount. Build a small image on top of Jellyfin.

@@ -1,0 +1,35 @@
+export interface Entry {
+    id: string;
+    name: string;
+    type: 'folder' | 'file';
+    size: number | null;
+    modified: string | null;
+}
+
+export interface FileInfo {
+    name: string;
+    size: number;
+    /** Changes whenever the content changes. Used as cache key and ETag. */
+    revision: string;
+}
+
+export interface LoginState {
+    state: 'idle' | 'waiting' | 'succeeded' | 'failed';
+    url: string | null;
+    message: string | null;
+}
+
+export class NotFoundError extends Error {}
+export class BadRequestError extends Error {}
+
+export interface Backend {
+    signedIn(): boolean;
+    startLogin(): Promise<LoginState>;
+    loginState(): LoginState;
+    logout(): Promise<void>;
+    /** Lists a folder, addressed either by Drive path or by the id of a folder returned earlier. */
+    list(target: { path: string } | { id: string }): Promise<Entry[]>;
+    stat(id: string): Promise<FileInfo>;
+    read(id: string, offset: number, length: number): Promise<Uint8Array>;
+    dispose(): Promise<void>;
+}

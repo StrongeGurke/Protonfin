@@ -37,8 +37,23 @@ jobs:
           name: dist-${{ matrix.abi }}
           path: dist/*
 
+  bridge:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: "1.4.5"
+      - name: Build bridge
+        run: PROTONFIN_VERSION="${GITHUB_REF_NAME#v}" OUT_DIR="$PWD/dist" bridge/build.sh bun-linux-x64-baseline bun-linux-arm64
+      - uses: actions/upload-artifact@v7
+        with:
+          name: dist-bridge
+          path: dist/*
+
   release:
-    needs: build
+    needs: [build, bridge]
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
@@ -55,15 +70,17 @@ jobs:
           pattern: dist-*
           merge-multiple: true
       - name: Create checksums
-        run: cd dist && sha256sum *.zip > SHA256SUMS.txt
+        run: cd dist && sha256sum *.zip protonfin-bridge-* > SHA256SUMS.txt
       - uses: actions/attest-build-provenance@v4
         with:
-          subject-path: dist/*.zip
+          subject-path: |
+            dist/*.zip
+            dist/protonfin-bridge-*
       - name: Create GitHub release
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release create "$GITHUB_REF_NAME" dist/*.zip dist/SHA256SUMS.txt --repo "$GITHUB_REPOSITORY" --title "$GITHUB_REF_NAME" --generate-notes --prerelease
+          gh release create "$GITHUB_REF_NAME" dist/*.zip dist/protonfin-bridge-* dist/LICENSE.proton-drive-sdk.md dist/SHA256SUMS.txt --repo "$GITHUB_REPOSITORY" --title "$GITHUB_REF_NAME" --generate-notes --prerelease
       - name: Update plugin repository manifest
         run: |
           python3 tools/package.py manifest --manifest manifest.json dist/*.zip.json

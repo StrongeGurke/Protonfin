@@ -44,6 +44,16 @@ Options:
 | `--label name` | Name for the report files |
 | `--keep` | Keep the container and files for debugging |
 
+### Native mode
+
+```
+python3 tests/e2e/native.py --abi 12
+python3 tests/e2e/native.py --abi 10.11
+cd bridge && bun test
+```
+
+`native.py` needs only Docker and Python. It runs a real Jellyfin and the real stream server, with a local folder in place of Proton Drive. The Proton side of the bridge (`bridge/src/protonBackend.ts`) is type checked and compiled, but only a real account can exercise it.
+
 ### One command for everything
 
 ```

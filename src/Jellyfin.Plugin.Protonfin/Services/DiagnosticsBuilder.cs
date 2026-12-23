@@ -21,6 +21,9 @@ public static class DiagnosticsBuilder
         builder.AppendLine("rclone: " + (rcloneVersion ?? "not detected"));
         builder.AppendLine("FUSE available: " + MountProbe.FuseAvailable());
         builder.AppendLine();
+        builder.AppendLine("Native settings");
+        builder.AppendLine($"  enabled: {config.NativeEnabled}, port: {config.BridgePort}, cache MB: {config.NativeCacheMb}, read ahead: {config.NativeReadAhead}, custom bridge path: {!string.IsNullOrWhiteSpace(config.BridgePath)}");
+        builder.AppendLine();
         builder.AppendLine("Mirror settings");
         builder.AppendLine($"  folders: {config.Mappings.Count} ({config.Mappings.Count(m => m.Enabled)} enabled)");
         builder.AppendLine("  credential store: " + config.CredentialStore);

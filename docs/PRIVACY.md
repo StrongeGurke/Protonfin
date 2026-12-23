@@ -10,11 +10,11 @@ Protonfin is a plugin that runs on your own server. It has no telemetry, no anal
 
 ## What the plugin does not store
 
-- Your Proton password, session, or tokens. The Proton Drive CLI and rclone keep their own sessions in their own locations.
+- Your Proton password. The Proton Drive CLI and rclone keep their own sessions in their own locations. The Native mode bridge keeps its session and encrypted caches in the plugin data folder (`bridge-data`), next to `bridge-secrets`, which holds the random keys that protect the local bridge.
 
 ## Network traffic
 
-All traffic to Proton is made by the Proton Drive CLI or by rclone. Protonfin itself makes no network requests. The settings page links to this project's pages on GitHub only if you click those links.
+All traffic to Proton is made by the Protonfin bridge, the Proton Drive CLI, or rclone. The plugin only talks to the bridge on the same machine. The bridge sends no metrics or crash reports. The settings page links to this project's pages on GitHub only if you click those links.
 
 ## Logs and diagnostics
 

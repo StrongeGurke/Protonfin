@@ -58,6 +58,20 @@ public class PluginConfiguration : BasePluginConfiguration
 
     public int HistoryLength { get; set; } = 20;
 
+    public bool NativeEnabled { get; set; }
+
+    public string BridgePath { get; set; } = string.Empty;
+
+    public int BridgePort { get; set; } = 8765;
+
+    public string BridgeCredentialStore { get; set; } = "unsafe_file";
+
+    public string NativeRoot { get; set; } = string.Empty;
+
+    public int NativeCacheMb { get; set; } = 256;
+
+    public int NativeReadAhead { get; set; } = 4;
+
     public bool StreamEnabled { get; set; }
 
     public string RclonePath { get; set; } = "rclone";

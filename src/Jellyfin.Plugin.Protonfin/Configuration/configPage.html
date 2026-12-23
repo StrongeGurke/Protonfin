@@ -69,6 +69,7 @@
                 <form id="ProtonfinForm">
                     <div class="pf-tabs" role="tablist" id="pfTabs">
                         <button type="button" class="pf-tab" role="tab" data-tab="overview" aria-selected="false">Overview</button>
+                        <button type="button" class="pf-tab" role="tab" data-tab="native" aria-selected="false">Native streaming</button>
                         <button type="button" class="pf-tab" role="tab" data-tab="mirror" aria-selected="false">Mirror</button>
                         <button type="button" class="pf-tab" role="tab" data-tab="stream" aria-selected="false">Stream</button>
                         <button type="button" class="pf-tab" role="tab" data-tab="advanced" aria-selected="false">Advanced</button>
@@ -133,6 +134,41 @@
                             <div class="fieldDescription pf-help">Diagnostics contain versions and non-sensitive settings and are safe to attach to a bug report. Exported settings leave out environment variables. Imported settings are only applied after you click Save.</div>
                             <div id="toolsMessage" class="pf-muted"></div>
                             <pre id="diagnosticsText" class="pf-log" style="display:none;"></pre>
+                        </div>
+                    </section>
+
+                    <section class="pf-panel" data-panel="native" role="tabpanel">
+                        <h2 class="pf-paneltitle">Native streaming</h2>
+                        <div class="pf-notice">
+                            <p>Plays directly from Proton Drive through the Protonfin bridge, built on Proton's own SDK. No rclone, no FUSE, no full downloads. Protonfin is a third-party application not officially supported by Proton, and Proton does not yet support third-party use of its SDK beyond personal, non-commercial projects.</p>
+                        </div>
+                        <div class="pf-group">
+                            <h3>Settings</h3>
+                            <div class="checkboxContainer"><label><input is="emby-checkbox" type="checkbox" id="nativeEnabled" /><span>Enable native streaming</span></label></div>
+                            <div class="inputContainer"><input is="emby-input" type="text" id="bridgePath" label="Path to protonfin-bridge" /><div class="fieldDescription pf-help">Empty uses bridge/protonfin-bridge in the plugin data folder, or the PATH.</div></div>
+                            <div class="inputContainer"><input is="emby-input" type="number" id="bridgePort" min="1024" max="65535" label="Local port" /><div class="fieldDescription pf-help">Only reachable from this server. Changing it rewrites all library entries at the next update.</div></div>
+                            <div class="selectContainer"><select is="emby-select" id="bridgeCredentialStore" label="Where the sign-in session is kept"><option value="unsafe_file">File readable only by Jellyfin (unencrypted)</option><option value="pass">pass (GPG password store)</option></select></div>
+                            <div class="inputContainer"><input is="emby-input" type="text" id="nativeRoot" label="Library folder" /><div class="fieldDescription pf-help">Empty uses a folder inside Jellyfin's data folder. Add the sub folders as libraries.</div></div>
+                            <div class="inputContainer"><input is="emby-input" type="number" id="nativeCacheMb" min="32" max="4096" label="Memory cache (MB)" /></div>
+                            <div class="inputContainer"><input is="emby-input" type="number" id="nativeReadAhead" min="0" max="32" label="Blocks to read ahead (4 MiB each)" /></div>
+                            <div class="fieldDescription pf-help">Folders are shared with Mirror: add them below, then save.</div>
+                        </div>
+                        <div class="pf-group">
+                            <h3>Account and library <span class="pf-chip" id="nativeChip">Off</span></h3>
+                            <div class="pf-actions">
+                                <button is="emby-button" type="button" id="btnNativeLogin" class="raised"><span>Sign in with Proton</span></button>
+                                <button is="emby-button" type="button" id="btnNativeLogout" class="raised"><span>Sign out</span></button>
+                                <button is="emby-button" type="button" id="btnNativeUpdate" class="raised"><span>Update library now</span></button>
+                            </div>
+                            <div id="nativeMessage" class="pf-muted"></div>
+                            <div><a id="nativeLoginLink" target="_blank" rel="noopener noreferrer" style="display:none;">Open the Proton sign-in page</a></div>
+                            <div id="nativeSummary" class="pf-muted"></div>
+                        </div>
+                        <div class="pf-group">
+                            <h3>Folders</h3>
+                            <div class="inputContainer"><input is="emby-input" type="text" id="nativeBrowsePath" label="Proton Drive path" value="/my-files" /></div>
+                            <div class="pf-actions"><button is="emby-button" type="button" id="btnNativeBrowse" class="raised"><span>List folder</span></button></div>
+                            <div id="nativeBrowseResults"></div>
                         </div>
                     </section>
 
@@ -259,7 +295,7 @@
                     <div class="selectContainer"><select is="emby-select" id="uiDensity" label="Density"><option value="comfortable">Comfortable</option><option value="compact">Compact</option></select></div>
                     <div class="inputContainer"><input is="emby-input" type="number" id="uiRadius" min="0" max="24" label="Corner radius (px)" /></div>
                     <div class="selectContainer"><select is="emby-select" id="uiLayout" label="Layout"><option value="tabs">Tabs</option><option value="stacked">One long page</option></select></div>
-                    <div class="selectContainer"><select is="emby-select" id="uiDefaultTab" label="Tab shown first"><option value="overview">Overview</option><option value="mirror">Mirror</option><option value="stream">Stream</option><option value="advanced">Advanced</option><option value="appearance">Appearance</option><option value="about">About</option></select></div>
+                    <div class="selectContainer"><select is="emby-select" id="uiDefaultTab" label="Tab shown first"><option value="overview">Overview</option><option value="native">Native streaming</option><option value="mirror">Mirror</option><option value="stream">Stream</option><option value="advanced">Advanced</option><option value="appearance">Appearance</option><option value="about">About</option></select></div>
                         </div>
                         <div class="pf-group">
                             <h3>Information</h3>
@@ -300,8 +336,8 @@
         (function () {
             var pluginId = 'c0ad8f38-0b15-459c-a423-acf8763534ce';
             var page = document.querySelector('#ProtonfinConfigPage');
-            var FIELDS = [{"k":"CliPath","id":"cliPath","t":"text","d":"proton-drive","mn":null,"mx":null,"o":[]},{"k":"CredentialStore","id":"credentialStore","t":"select","d":"keychain","mn":null,"mx":null,"o":["keychain","pass","unsafe_file"]},{"k":"CliDataMode","id":"cliDataMode","t":"select","d":"default","mn":null,"mx":null,"o":["default","plugin","custom"]},{"k":"CliDataDirectory","id":"cliDataDirectory","t":"text","d":"","mn":null,"mx":null,"o":[]},{"k":"ExtraEnvironment","id":"extraEnvironment","t":"textarea","d":"","mn":null,"mx":null,"o":[]},{"k":"MirrorRoot","id":"mirrorRoot","t":"text","d":"","mn":null,"mx":null,"o":[]},{"k":"FileExtensions","id":"fileExtensions","t":"text","d":"","mn":null,"mx":null,"o":[]},{"k":"ExcludePatterns","id":"excludePatterns","t":"textarea","d":"","mn":null,"mx":null,"o":[]},{"k":"MinFileSizeMb","id":"minFileSizeMb","t":"number","d":0,"mn":0,"mx":1000000,"o":[]},{"k":"MaxMirrorSizeGb","id":"maxMirrorSizeGb","t":"number","d":0,"mn":0,"mx":1000000,"o":[]},{"k":"DeleteRemovedFiles","id":"deleteRemovedFiles","t":"bool","d":false,"mn":null,"mx":null,"o":[]},{"k":"RefreshLibrariesAfterSync","id":"refreshLibraries","t":"bool","d":true,"mn":null,"mx":null,"o":[]},{"k":"PreserveModifiedTime","id":"preserveModifiedTime","t":"bool","d":true,"mn":null,"mx":null,"o":[]},{"k":"SyncOnStartup","id":"syncOnStartup","t":"bool","d":false,"mn":null,"mx":null,"o":[]},{"k":"StartupSyncDelayMinutes","id":"startupSyncDelayMinutes","t":"number","d":5,"mn":1,"mx":120,"o":[]},{"k":"RequestDelayMs","id":"requestDelayMs","t":"number","d":500,"mn":0,"mx":60000,"o":[]},{"k":"DownloadBatchSize","id":"downloadBatchSize","t":"number","d":25,"mn":1,"mx":100,"o":[]},{"k":"DownloadRetries","id":"downloadRetries","t":"number","d":2,"mn":0,"mx":5,"o":[]},{"k":"StallTimeoutMinutes","id":"stallTimeoutMinutes","t":"number","d":10,"mn":0,"mx":1440,"o":[]},{"k":"StreamEnabled","id":"streamEnabled","t":"bool","d":false,"mn":null,"mx":null,"o":[]},{"k":"RclonePath","id":"rclonePath","t":"text","d":"rclone","mn":null,"mx":null,"o":[]},{"k":"RcloneConfigPath","id":"rcloneConfigPath","t":"text","d":"","mn":null,"mx":null,"o":[]},{"k":"RcloneRemote","id":"rcloneRemote","t":"text","d":"","mn":null,"mx":null,"o":[]},{"k":"MountPoint","id":"mountPoint","t":"text","d":"","mn":null,"mx":null,"o":[]},{"k":"MountAutoStart","id":"mountAutoStart","t":"bool","d":true,"mn":null,"mx":null,"o":[]},{"k":"MaxMountRetries","id":"maxMountRetries","t":"number","d":3,"mn":0,"mx":10,"o":[]},{"k":"CacheMode","id":"cacheMode","t":"select","d":"full","mn":null,"mx":null,"o":["full","minimal","off"]},{"k":"CacheDirectory","id":"cacheDirectory","t":"text","d":"","mn":null,"mx":null,"o":[]},{"k":"CacheMaxSizeGb","id":"cacheMaxSizeGb","t":"number","d":20,"mn":1,"mx":1000000,"o":[]},{"k":"CacheMaxAgeHours","id":"cacheMaxAgeHours","t":"number","d":24,"mn":1,"mx":100000,"o":[]},{"k":"ReadAheadMb","id":"readAheadMb","t":"number","d":128,"mn":0,"mx":4096,"o":[]},{"k":"BufferSizeMb","id":"bufferSizeMb","t":"number","d":32,"mn":0,"mx":4096,"o":[]},{"k":"DirCacheMinutes","id":"dirCacheMinutes","t":"number","d":30,"mn":1,"mx":10080,"o":[]},{"k":"TransactionsPerSecond","id":"transactionsPerSecond","t":"number","d":4,"mn":0,"mx":100,"o":[]},{"k":"AllowOther","id":"allowOther","t":"bool","d":false,"mn":null,"mx":null,"o":[]},{"k":"Umask","id":"umask","t":"text","d":"022","mn":null,"mx":null,"o":[]},{"k":"RcloneEnvironment","id":"rcloneEnvironment","t":"textarea","d":"","mn":null,"mx":null,"o":[]},{"k":"ExtraRcloneArguments","id":"extraRcloneArguments","t":"textarea","d":"","mn":null,"mx":null,"o":[]},{"k":"EnvironmentMode","id":"environmentMode","t":"select","d":"filtered","mn":null,"mx":null,"o":["filtered","inherit"]},{"k":"RedactLogs","id":"redactLogs","t":"bool","d":true,"mn":null,"mx":null,"o":[]},{"k":"HistoryLength","id":"historyLength","t":"number","d":20,"mn":5,"mx":100,"o":[]},{"k":"UiTheme","id":"uiTheme","t":"select","d":"auto","mn":null,"mx":null,"o":["auto","light","dark"]},{"k":"UiAccent","id":"uiAccent","t":"color","d":"","mn":null,"mx":null,"o":[]},{"k":"UiDensity","id":"uiDensity","t":"select","d":"comfortable","mn":null,"mx":null,"o":["comfortable","compact"]},{"k":"UiRadius","id":"uiRadius","t":"number","d":6,"mn":0,"mx":24,"o":[]},{"k":"UiLayout","id":"uiLayout","t":"select","d":"tabs","mn":null,"mx":null,"o":["tabs","stacked"]},{"k":"UiDefaultTab","id":"uiDefaultTab","t":"select","d":"overview","mn":null,"mx":null,"o":["overview","mirror","stream","advanced","appearance","about"]},{"k":"UiShowHelp","id":"uiShowHelp","t":"bool","d":true,"mn":null,"mx":null,"o":[]},{"k":"UiConfirmActions","id":"uiConfirmActions","t":"bool","d":true,"mn":null,"mx":null,"o":[]},{"k":"UiSizeUnits","id":"uiSizeUnits","t":"select","d":"binary","mn":null,"mx":null,"o":["binary","decimal"]},{"k":"UiTimeFormat","id":"uiTimeFormat","t":"select","d":"local","mn":null,"mx":null,"o":["local","utc","iso"]},{"k":"UiRefreshSeconds","id":"uiRefreshSeconds","t":"number","d":2,"mn":1,"mx":30,"o":[]},{"k":"UiLogLines","id":"uiLogLines","t":"number","d":100,"mn":20,"mx":500,"o":[]},{"k":"UiLogFontSize","id":"uiLogFontSize","t":"number","d":12,"mn":10,"mx":18,"o":[]}];
-            var TABS = ['overview', 'mirror', 'stream', 'advanced', 'appearance', 'about'];
+            var FIELDS = [{"k":"NativeEnabled","id":"nativeEnabled","t":"bool","d":false,"mn":null,"mx":null,"o":[]},{"k":"BridgePath","id":"bridgePath","t":"text","d":"","mn":null,"mx":null,"o":[]},{"k":"BridgePort","id":"bridgePort","t":"number","d":8765,"mn":1024,"mx":65535,"o":[]},{"k":"BridgeCredentialStore","id":"bridgeCredentialStore","t":"select","d":"unsafe_file","mn":null,"mx":null,"o":["unsafe_file","pass"]},{"k":"NativeRoot","id":"nativeRoot","t":"text","d":"","mn":null,"mx":null,"o":[]},{"k":"NativeCacheMb","id":"nativeCacheMb","t":"number","d":256,"mn":32,"mx":4096,"o":[]},{"k":"NativeReadAhead","id":"nativeReadAhead","t":"number","d":4,"mn":0,"mx":32,"o":[]},{"k":"CliPath","id":"cliPath","t":"text","d":"proton-drive","mn":null,"mx":null,"o":[]},{"k":"CredentialStore","id":"credentialStore","t":"select","d":"keychain","mn":null,"mx":null,"o":["keychain","pass","unsafe_file"]},{"k":"CliDataMode","id":"cliDataMode","t":"select","d":"default","mn":null,"mx":null,"o":["default","plugin","custom"]},{"k":"CliDataDirectory","id":"cliDataDirectory","t":"text","d":"","mn":null,"mx":null,"o":[]},{"k":"ExtraEnvironment","id":"extraEnvironment","t":"textarea","d":"","mn":null,"mx":null,"o":[]},{"k":"MirrorRoot","id":"mirrorRoot","t":"text","d":"","mn":null,"mx":null,"o":[]},{"k":"FileExtensions","id":"fileExtensions","t":"text","d":"","mn":null,"mx":null,"o":[]},{"k":"ExcludePatterns","id":"excludePatterns","t":"textarea","d":"","mn":null,"mx":null,"o":[]},{"k":"MinFileSizeMb","id":"minFileSizeMb","t":"number","d":0,"mn":0,"mx":1000000,"o":[]},{"k":"MaxMirrorSizeGb","id":"maxMirrorSizeGb","t":"number","d":0,"mn":0,"mx":1000000,"o":[]},{"k":"DeleteRemovedFiles","id":"deleteRemovedFiles","t":"bool","d":false,"mn":null,"mx":null,"o":[]},{"k":"RefreshLibrariesAfterSync","id":"refreshLibraries","t":"bool","d":true,"mn":null,"mx":null,"o":[]},{"k":"PreserveModifiedTime","id":"preserveModifiedTime","t":"bool","d":true,"mn":null,"mx":null,"o":[]},{"k":"SyncOnStartup","id":"syncOnStartup","t":"bool","d":false,"mn":null,"mx":null,"o":[]},{"k":"StartupSyncDelayMinutes","id":"startupSyncDelayMinutes","t":"number","d":5,"mn":1,"mx":120,"o":[]},{"k":"RequestDelayMs","id":"requestDelayMs","t":"number","d":500,"mn":0,"mx":60000,"o":[]},{"k":"DownloadBatchSize","id":"downloadBatchSize","t":"number","d":25,"mn":1,"mx":100,"o":[]},{"k":"DownloadRetries","id":"downloadRetries","t":"number","d":2,"mn":0,"mx":5,"o":[]},{"k":"StallTimeoutMinutes","id":"stallTimeoutMinutes","t":"number","d":10,"mn":0,"mx":1440,"o":[]},{"k":"StreamEnabled","id":"streamEnabled","t":"bool","d":false,"mn":null,"mx":null,"o":[]},{"k":"RclonePath","id":"rclonePath","t":"text","d":"rclone","mn":null,"mx":null,"o":[]},{"k":"RcloneConfigPath","id":"rcloneConfigPath","t":"text","d":"","mn":null,"mx":null,"o":[]},{"k":"RcloneRemote","id":"rcloneRemote","t":"text","d":"","mn":null,"mx":null,"o":[]},{"k":"MountPoint","id":"mountPoint","t":"text","d":"","mn":null,"mx":null,"o":[]},{"k":"MountAutoStart","id":"mountAutoStart","t":"bool","d":true,"mn":null,"mx":null,"o":[]},{"k":"MaxMountRetries","id":"maxMountRetries","t":"number","d":3,"mn":0,"mx":10,"o":[]},{"k":"CacheMode","id":"cacheMode","t":"select","d":"full","mn":null,"mx":null,"o":["full","minimal","off"]},{"k":"CacheDirectory","id":"cacheDirectory","t":"text","d":"","mn":null,"mx":null,"o":[]},{"k":"CacheMaxSizeGb","id":"cacheMaxSizeGb","t":"number","d":20,"mn":1,"mx":1000000,"o":[]},{"k":"CacheMaxAgeHours","id":"cacheMaxAgeHours","t":"number","d":24,"mn":1,"mx":100000,"o":[]},{"k":"ReadAheadMb","id":"readAheadMb","t":"number","d":128,"mn":0,"mx":4096,"o":[]},{"k":"BufferSizeMb","id":"bufferSizeMb","t":"number","d":32,"mn":0,"mx":4096,"o":[]},{"k":"DirCacheMinutes","id":"dirCacheMinutes","t":"number","d":30,"mn":1,"mx":10080,"o":[]},{"k":"TransactionsPerSecond","id":"transactionsPerSecond","t":"number","d":4,"mn":0,"mx":100,"o":[]},{"k":"AllowOther","id":"allowOther","t":"bool","d":false,"mn":null,"mx":null,"o":[]},{"k":"Umask","id":"umask","t":"text","d":"022","mn":null,"mx":null,"o":[]},{"k":"RcloneEnvironment","id":"rcloneEnvironment","t":"textarea","d":"","mn":null,"mx":null,"o":[]},{"k":"ExtraRcloneArguments","id":"extraRcloneArguments","t":"textarea","d":"","mn":null,"mx":null,"o":[]},{"k":"EnvironmentMode","id":"environmentMode","t":"select","d":"filtered","mn":null,"mx":null,"o":["filtered","inherit"]},{"k":"RedactLogs","id":"redactLogs","t":"bool","d":true,"mn":null,"mx":null,"o":[]},{"k":"HistoryLength","id":"historyLength","t":"number","d":20,"mn":5,"mx":100,"o":[]},{"k":"UiTheme","id":"uiTheme","t":"select","d":"auto","mn":null,"mx":null,"o":["auto","light","dark"]},{"k":"UiAccent","id":"uiAccent","t":"color","d":"","mn":null,"mx":null,"o":[]},{"k":"UiDensity","id":"uiDensity","t":"select","d":"comfortable","mn":null,"mx":null,"o":["comfortable","compact"]},{"k":"UiRadius","id":"uiRadius","t":"number","d":6,"mn":0,"mx":24,"o":[]},{"k":"UiLayout","id":"uiLayout","t":"select","d":"tabs","mn":null,"mx":null,"o":["tabs","stacked"]},{"k":"UiDefaultTab","id":"uiDefaultTab","t":"select","d":"overview","mn":null,"mx":null,"o":["overview","native","mirror","stream","advanced","appearance","about"]},{"k":"UiShowHelp","id":"uiShowHelp","t":"bool","d":true,"mn":null,"mx":null,"o":[]},{"k":"UiConfirmActions","id":"uiConfirmActions","t":"bool","d":true,"mn":null,"mx":null,"o":[]},{"k":"UiSizeUnits","id":"uiSizeUnits","t":"select","d":"binary","mn":null,"mx":null,"o":["binary","decimal"]},{"k":"UiTimeFormat","id":"uiTimeFormat","t":"select","d":"local","mn":null,"mx":null,"o":["local","utc","iso"]},{"k":"UiRefreshSeconds","id":"uiRefreshSeconds","t":"number","d":2,"mn":1,"mx":30,"o":[]},{"k":"UiLogLines","id":"uiLogLines","t":"number","d":100,"mn":20,"mx":500,"o":[]},{"k":"UiLogFontSize","id":"uiLogFontSize","t":"number","d":12,"mn":10,"mx":18,"o":[]}];
+            var TABS = ['overview', 'native', 'mirror', 'stream', 'advanced', 'appearance', 'about'];
             var NOT_EXPORTED = { ExtraEnvironment: true, RcloneEnvironment: true };
             var mappings = [];
             var state = { tab: null, dirty: false, lastRunning: false, polling: false };
@@ -666,13 +702,79 @@
                 return api('GET', 'Protonfin/Status').then(renderStatus);
             }
 
+            function errorText(response) {
+                var fallback = 'The request failed. Save your settings and see the Jellyfin log.';
+                if (!response || !response.json) { return Promise.resolve(fallback); }
+                return response.json().then(function (body) { return norm(body).message || fallback; }, function () { return fallback; });
+            }
+
+            function nativeFailed(response) {
+                return errorText(response).then(function (text) { setText('nativeMessage', text); });
+            }
+
+            function refreshNative() {
+                return api('GET', 'Protonfin/Native/Status').then(function (s) {
+                    setText('nativeChip', !s.enabled ? 'Off' : !s.running ? 'Stopped' : s.signedIn ? 'Connected' : 'Signed out');
+                    setText('nativeMessage', s.message || '');
+                    var link = $('nativeLoginLink');
+                    var waiting = s.loginState === 'waiting' && /^https:\/\/account\.proton\.me\//.test(s.loginUrl || '');
+                    link.style.display = waiting ? '' : 'none';
+                    if (waiting) { link.href = s.loginUrl; } else { link.removeAttribute('href'); }
+                    var text = 'Library folder: ' + s.libraryRoot + '.';
+                    if (s.updating) { text += ' Updating...'; }
+                    var last = s.lastUpdate;
+                    if (last) {
+                        text += ' Last update: ' + last.added + ' added, ' + last.removed + ' removed, ' + last.unchanged + ' unchanged, ' + last.failed + ' failed.';
+                        if ((last.errors || []).length) { text += ' ' + last.errors.slice(0, 3).join(' '); }
+                        if ((last.warnings || []).length) { text += ' ' + last.warnings.slice(0, 3).join(' '); }
+                    }
+                    setText('nativeSummary', text);
+                });
+            }
+
+            function nativeBrowse(path) {
+                $('nativeBrowsePath').value = path;
+                var box = $('nativeBrowseResults');
+                box.textContent = 'Loading...';
+                api('GET', 'Protonfin/Native/Browse?path=' + encodeURIComponent(path)).then(function (data) {
+                    box.textContent = '';
+                    function link(label, action) {
+                        var a = document.createElement('a');
+                        a.href = '#';
+                        a.textContent = label;
+                        a.addEventListener('click', function (e) { e.preventDefault(); action(); });
+                        return a;
+                    }
+                    function line() {
+                        var div = document.createElement('div');
+                        div.style.margin = '0.25em 0';
+                        box.appendChild(div);
+                        return div;
+                    }
+                    var parent = data.path.replace(/\/[^\/]*$/, '');
+                    if (parent) { line().appendChild(link('.. (up)', function () { nativeBrowse(parent); })); }
+                    (data.entries || []).forEach(function (entry) {
+                        var row = line();
+                        var child = data.path + '/' + entry.name.replace(/\//g, '\\/');
+                        if (!entry.isFolder) { row.textContent = entry.name; return; }
+                        row.appendChild(link(entry.name + '/', function () { nativeBrowse(child); }));
+                        row.appendChild(link(' [add this folder]', function () {
+                            mappings.push({ Name: entry.name, RemotePath: child, Enabled: true });
+                            renderMappings();
+                            markDirty();
+                            setText('nativeMessage', 'Added. Click Save, then Update library now.');
+                        }));
+                    });
+                }, function (response) { box.textContent = ''; nativeFailed(response); });
+            }
+
             function schedule() {
                 if (state.polling) { return; }
                 state.polling = true;
                 (function tick() {
                     setTimeout(function () {
                         if (!document.body.contains(page)) { state.polling = false; return; }
-                        refreshStatus().then(tick, tick);
+                        refreshStatus().then(function () { return state.tab === 'native' ? refreshNative() : null; }).then(tick, tick);
                     }, ui().refresh * 1000);
                 })();
             }
@@ -813,7 +915,7 @@
             }
 
             page.addEventListener('pageshow', function () {
-                loadConfig().then(function () { return Promise.all([refreshStatus(), loadHistory()]); });
+                loadConfig().then(function () { return Promise.all([refreshStatus(), loadHistory(), refreshNative()]); });
                 schedule();
             });
 
@@ -841,6 +943,18 @@
 
             $('ProtonfinForm').addEventListener('submit', saveConfig);
             $('btnCheck').addEventListener('click', check);
+            $('btnNativeLogin').addEventListener('click', function () {
+                setText('nativeMessage', 'Requesting a sign-in link...');
+                api('POST', 'Protonfin/Native/Login').then(refreshNative, nativeFailed);
+            });
+            $('btnNativeLogout').addEventListener('click', function () {
+                if (!confirmAction('Sign out of Proton Drive?')) { return; }
+                api('POST', 'Protonfin/Native/Logout').then(refreshNative, nativeFailed);
+            });
+            $('btnNativeUpdate').addEventListener('click', function () {
+                api('POST', 'Protonfin/Native/Update').then(refreshNative, nativeFailed);
+            });
+            $('btnNativeBrowse').addEventListener('click', function () { nativeBrowse($('nativeBrowsePath').value.trim() || '/my-files'); });
             $('btnLogin').addEventListener('click', function () {
                 api('POST', 'Protonfin/Login/Start').then(function () { refreshStatus(); });
             });

@@ -9,8 +9,9 @@
 
 > **Beta software.** Protonfin is in an early beta. Expect rough edges, back up anything that matters, and please report problems in the issue tracker.
 
-Protonfin is a Jellyfin plugin that brings Proton Drive into Jellyfin. It offers two ways to do it, and you can use either or both:
+Protonfin is a Jellyfin plugin that brings Proton Drive into Jellyfin. It offers three ways to do it:
 
+- **Native streaming (new in 0.5.0):** plays directly from Proton Drive through the Protonfin bridge, built on Proton's own Drive SDK. No rclone, no FUSE, no full downloads.
 - **Mirror:** downloads the Proton Drive folders you choose to your server with the official Proton Drive CLI and keeps them in sync.
 - **Stream:** mounts Proton Drive through rclone so Jellyfin plays files directly from the cloud, with an optional local cache.
 
@@ -27,6 +28,28 @@ Protonfin is a Jellyfin plugin that brings Proton Drive into Jellyfin. It offers
 - **Design options:** tabbed or single page layout, light, dark, or Jellyfin theme, accent color, density, corner radius, optional help texts, size units, time format, log size, refresh interval
 - **Settings tools:** export and import your settings (without environment variables)
 - Works with Jellyfin 12.x and 10.11.x
+
+## Setup: Native mode
+
+Native mode runs a small program next to Jellyfin, the **Protonfin bridge**. It signs in to Proton in your browser, decrypts only the blocks a player asks for, and serves them to Jellyfin on `127.0.0.1`.
+
+1. **Get the bridge.** Download `protonfin-bridge-linux-x64-baseline` (or `-arm64`) from the [releases page](https://github.com/StrongeGurke/Protonfin/releases) and check it against `SHA256SUMS.txt`, or build it yourself with Docker: `bridge/build-docker.sh bun-linux-x64-baseline`.
+2. Put it somewhere Jellyfin can run it, for example `/config/protonfin-bridge`, and `chmod +x` it.
+3. Open **Dashboard > Plugins > Protonfin > Native streaming**, tick **Enable native streaming**, enter the path, and save.
+4. Click **Sign in with Proton** and open the link.
+5. Browse to your media folders, click **[add this folder]**, save, then **Update library now**.
+6. Add each sub folder of the library folder shown on the page as a Jellyfin library.
+
+For these libraries turn off **real-time monitoring**, **trickplay** and **chapter image extraction**: they read whole files from the cloud.
+
+What to know:
+
+- Proton does not yet support third-party use of its SDK beyond **personal, non-commercial** projects. The bridge identifies itself honestly as `external-drive-protonfin`.
+- Proton has announced a new cryptographic model around the turn of 2026/2027. A bridge built before that change will stop working until it is rebuilt against a newer SDK.
+- Block checksums and the uploader signature are not verified while seeking (an SDK limitation). The data is still decrypted with your keys.
+- Very old uploads without recorded block sizes cannot be streamed. Upload them again.
+- Music is not supported in Native mode. Use Mirror for it.
+- The sign-in session is stored unencrypted (readable only by the Jellyfin user) unless you choose `pass`.
 
 ## Which mode should I use?
 

@@ -18,15 +18,19 @@ This page records what Proton's official tools offer today, what that means for 
 - The SDK recently gained a seekable stream for reading part of a file, intended for playing video without downloading the whole file. At the time of writing this is not available through the CLI.
 - Proton asks apps to avoid polling and frequent recursive traversal and to use event based sync.
 
+## Since 0.5.0
+
+Native mode uses the SDK's seekable stream. The missing third-party sign-in is covered by building the bridge together with the sign-in module of the open source CLI. This is allowed for personal, non-commercial projects, but it is not a supported interface and can break with any SDK change. The SDK is pinned to one commit in `bridge/build.sh`; update it deliberately and run the tests.
+
 ## What this means for Protonfin
 
 - **Mirror** uses only the official CLI and stays the robust, supported-by-Proton path.
-- **Stream** needs ranged reads and a way to sign in. Today only rclone's unofficial Proton Drive backend provides this.
-- Embedding the SDK in the plugin would require an authenticated session that Proton does not provide to third parties, and it would break when the cryptographic change arrives. It is therefore not planned.
+- **Native** uses the SDK directly and is the preferred way to stream.
+- **Stream** (rclone) remains for setups that already rely on it.
 
 ## What could change
 
-- If a future CLI exposes ranged reads or a local streaming server, Protonfin can add a native streaming mode that needs no rclone and no FUSE. This is the most promising path, because it keeps sign-in in the official tool.
+- If a future CLI exposes ranged reads or a local streaming server, the bridge can be replaced by the official tool.
 - If Proton publishes a supported sign-in flow for third parties, direct SDK use becomes an option.
 - If the CLI exposes Drive events, Protonfin can replace full folder scans with event based change detection and reduce load on Proton even further.
 
