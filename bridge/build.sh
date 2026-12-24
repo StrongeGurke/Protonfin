@@ -8,7 +8,7 @@ set -euo pipefail
 here="$(cd "$(dirname "$0")" && pwd)"
 SDK_REPO="https://github.com/ProtonDriveApps/sdk"
 SDK_COMMIT="${SDK_COMMIT:-3b26083d5e174956e3ea5936c6d601513caa3162}"
-VERSION="${PROTONFIN_VERSION:-1.0.3}"
+VERSION="${PROTONFIN_VERSION:-1.1.0}"
 out="${OUT_DIR:-$here/dist}"
 work="${SDK_DIR:-$here/.sdk}"
 

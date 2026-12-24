@@ -1,4 +1,5 @@
 import type { Backend, FileInfo } from './backend';
+import type { DiskCache } from './diskCache';
 
 /** Proton Drive stores files in blocks of 4 MiB, so reading in the same unit wastes nothing. */
 export const CHUNK_SIZE = 4 * 1024 * 1024;
@@ -9,7 +10,37 @@ export interface StreamOptions {
     parallel: number;
     retries: number;
     chunkSize?: number;
+    disk?: DiskCache | null;
 }
+
+/** A file to prepare before anybody asks for it. */
+export interface WarmItem {
+    id: string;
+    /** Where somebody stopped watching, between 0 and 1. */
+    fraction?: number;
+}
+
+export interface ActiveStream {
+    name: string;
+    size: number;
+    position: number;
+    bytesPerSecond: number;
+}
+
+interface Playing {
+    name: string;
+    size: number;
+    position: number;
+    requests: number;
+    seen: number;
+    served: { at: number; bytes: number }[];
+}
+
+/** A player pausing for a moment between two range requests is still playing. */
+const LINGER_MS = 15_000;
+const SPEED_WINDOW_MS = 10_000;
+/** The first entries of a list are prepared even when that pushes out something less wanted. */
+const ALWAYS_PREPARE = 50;
 
 interface Job {
     urgent: boolean;
@@ -29,6 +60,14 @@ export class ChunkStore {
     private cachedBytes = 0;
     private running = 0;
     readonly chunkSize: number;
+    readonly traffic = { fromProton: 0, served: 0, fromCache: 0 };
+    private readonly playing = new Map<string, Playing>();
+    private readonly urgentWarm: WarmItem[] = [];
+    private backgroundWarm: WarmItem[] = [];
+    private warming = false;
+    private warmed = 0;
+    /** How far the current background list has been worked through. */
+    private position = 0;
 
     constructor(
         private readonly backend: Backend,
@@ -42,6 +81,15 @@ export class ChunkStore {
         const abort = new AbortController();
         let position = start;
         let first: Uint8Array | null = await this.slice(id, info, position, end, abort.signal);
+        const playing = this.track(id, info, start);
+        let done = false;
+        const finish = () => {
+            if (!done) {
+                done = true;
+                playing.requests--;
+                playing.seen = Date.now();
+            }
+        };
 
         return new ReadableStream<Uint8Array>(
             {
@@ -50,16 +98,20 @@ export class ChunkStore {
                         const data = first ?? (await this.slice(id, info, position, end, abort.signal));
                         first = null;
                         position += data.length;
+                        this.count(playing, position, data.length);
                         controller.enqueue(data);
                         if (position > end) {
+                            finish();
                             controller.close();
                         }
                     } catch (error) {
+                        finish();
                         abort.abort();
                         controller.error(error);
                     }
                 },
                 cancel: () => {
+                    finish();
                     abort.abort();
                     this.prune();
                 },
@@ -71,6 +123,130 @@ export class ChunkStore {
     clear(): void {
         this.cache.clear();
         this.cachedBytes = 0;
+        this.urgentWarm.length = 0;
+        this.backgroundWarm = [];
+        this.options.disk?.clear();
+    }
+
+    /**
+     * Prepares the start of files. Urgent items (somebody is looking at them) jump the queue, other
+     * calls replace the list of what to prepare when there is time.
+     */
+    warm(items: WarmItem[], urgent: boolean): void {
+        if (urgent) {
+            this.urgentWarm.unshift(...items);
+            this.urgentWarm.length = Math.min(this.urgentWarm.length, 20);
+        } else {
+            this.backgroundWarm = [...items];
+            this.position = 0;
+        }
+        void this.runWarm();
+    }
+
+    get warmState() {
+        return { pending: this.urgentWarm.length + this.backgroundWarm.length, done: this.warmed };
+    }
+
+    /** What is being watched or listened to right now. */
+    active(): ActiveStream[] {
+        const now = Date.now();
+        const result: ActiveStream[] = [];
+        for (const [id, playing] of this.playing) {
+            if (playing.requests <= 0 && now - playing.seen > LINGER_MS) {
+                this.playing.delete(id);
+                continue;
+            }
+            playing.served = playing.served.filter((entry) => now - entry.at <= SPEED_WINDOW_MS);
+            const bytes = playing.served.reduce((sum, entry) => sum + entry.bytes, 0);
+            result.push({
+                name: playing.name,
+                size: playing.size,
+                position: playing.position,
+                bytesPerSecond: Math.round(bytes / (SPEED_WINDOW_MS / 1000)),
+            });
+        }
+        return result;
+    }
+
+    private track(id: string, info: FileInfo, start: number): Playing {
+        let playing = this.playing.get(id);
+        if (!playing) {
+            playing = { name: info.name, size: info.size, position: start, requests: 0, seen: Date.now(), served: [] };
+            this.playing.set(id, playing);
+        }
+        playing.requests++;
+        return playing;
+    }
+
+    private count(playing: Playing, position: number, bytes: number): void {
+        playing.position = position;
+        playing.seen = Date.now();
+        playing.served.push({ at: playing.seen, bytes });
+        if (playing.served.length > 200) {
+            playing.served.shift();
+        }
+        this.traffic.served += bytes;
+    }
+
+    /** One file after the other, so that players always find free download slots. */
+    private async runWarm(): Promise<void> {
+        if (this.warming) {
+            return;
+        }
+        this.warming = true;
+        try {
+            for (;;) {
+                const urgent = this.urgentWarm.length > 0;
+                const item = urgent ? this.urgentWarm.shift() : this.backgroundWarm.shift();
+                if (!item) {
+                    return;
+                }
+                const important = urgent || this.position++ < ALWAYS_PREPARE;
+                try {
+                    await this.prepare(item, urgent, important);
+                    this.warmed++;
+                } catch (error) {
+                    console.error(`Preparing a file failed: ${error instanceof Error ? error.message : error}`);
+                }
+            }
+        } finally {
+            this.warming = false;
+        }
+    }
+
+    private async prepare(item: WarmItem, urgent: boolean, important: boolean): Promise<void> {
+        if (!this.backend.signedIn()) {
+            this.backgroundWarm = [];
+            return;
+        }
+        const disk = this.options.disk;
+        // Without a disk, only what is about to be played is worth holding in memory.
+        if (!urgent && !disk) {
+            return;
+        }
+        const info = await this.backend.stat(item.id);
+        if (info.size === 0) {
+            return;
+        }
+        const last = Math.floor((info.size - 1) / this.chunkSize);
+        // The beginning and the end hold what a player reads first.
+        const wanted = new Set([0, last]);
+        if (item.fraction && item.fraction > 0 && item.fraction < 1) {
+            const resume = Math.floor((info.size * item.fraction) / this.chunkSize);
+            wanted.add(Math.max(0, resume - 1)).add(resume).add(Math.min(last, resume + 1));
+        }
+        for (const index of wanted) {
+            const key = `${item.id}\n${info.revision}\n${index}`;
+            if (this.cache.has(key) || disk?.has(key)) {
+                disk?.touch(key);
+                continue;
+            }
+            if (!important && disk && !disk.hasRoomForPinned(this.chunkSize)) {
+                this.backgroundWarm = [];
+                return;
+            }
+            await this.chunk(item.id, info, index, false);
+        }
     }
 
     private async slice(
@@ -96,13 +272,14 @@ export class ChunkStore {
         return data.subarray(from, to);
     }
 
-    private chunk(id: string, info: FileInfo, index: number, urgent: boolean, signal: AbortSignal): Promise<Uint8Array> {
+    private chunk(id: string, info: FileInfo, index: number, urgent: boolean, signal?: AbortSignal): Promise<Uint8Array> {
         const key = `${id}\n${info.revision}\n${index}`;
 
         const cached = this.cache.get(key);
         if (cached) {
             this.cache.delete(key);
             this.cache.set(key, cached);
+            this.traffic.fromCache += signal ? cached.length : 0;
             return Promise.resolve(cached);
         }
 
@@ -127,8 +304,11 @@ export class ChunkStore {
             run: async () => {
                 try {
                     const data = await this.fetch(id, offset, length);
+                    this.traffic.fromProton += data.length;
                     this.store(key, data);
                     resolve(data);
+                    const edge = index === 0 || index === Math.floor((info.size - 1) / this.chunkSize);
+                    await this.options.disk?.put(key, data, edge);
                 } catch (error) {
                     reject(error);
                 } finally {
@@ -138,8 +318,26 @@ export class ChunkStore {
         };
         promise.catch(() => {});
         this.pending.set(key, { promise, job });
-        this.queue.push(job);
-        this.schedule();
+
+        const enqueue = () => {
+            this.queue.push(job);
+            this.schedule();
+        };
+        const disk = this.options.disk;
+        if (disk?.has(key)) {
+            // Reading from disk needs no download slot.
+            void disk.get(key, length).then((data) => {
+                if (!data) {
+                    return enqueue();
+                }
+                this.traffic.fromCache += signal ? data.length : 0;
+                this.store(key, data);
+                this.pending.delete(key);
+                resolve(data);
+            });
+        } else {
+            enqueue();
+        }
         return promise;
     }
 

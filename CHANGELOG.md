@@ -2,6 +2,19 @@
 
 All notable changes to this project are documented here.
 
+## [1.1.0]
+
+Faster to start, and it keeps itself up to date.
+
+- **Instant start.** The first seconds of films and episodes are kept on your server: what you are in the middle of first, then favorites and new arrivals. Opening a film's page prepares it too.
+- **Disk cache** (5 GB by default, set it to 0 to switch it off). Rewinding, rewatching and resuming are served from your server, also after a restart. It is stored unencrypted in Jellyfin's cache folder.
+- **New files appear by themselves**, usually within about a minute. The bridge follows Proton Drive events; the hourly update stays as a safety net.
+- **Faster updates.** Only new and removed files are looked at instead of scanning every library.
+- **Now streaming** on the plugin page: what plays, at what speed, and how much came from the cache.
+- **Alerts** in Jellyfin's activity log when Protonfin is signed out of Proton or the helper is not running.
+- Fixed: a failed "Proton Drive CLI not found" sync every night on servers that only stream.
+- Fixed: an update no longer fails when the helper restarts while folders are being listed.
+
 ## [1.0.3]
 
 - The dashboard shows the plugin image and the developer, also after installing from a zip file.

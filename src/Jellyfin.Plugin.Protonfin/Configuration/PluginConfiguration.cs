@@ -74,6 +74,12 @@ public class PluginConfiguration : BasePluginConfiguration
 
     public bool PreloadNextEpisode { get; set; } = true;
 
+    public int NativeDiskCacheGb { get; set; } = 5;
+
+    public bool InstantStart { get; set; } = true;
+
+    public bool AutoUpdate { get; set; } = true;
+
     public bool StreamEnabled { get; set; }
 
     public string RclonePath { get; set; } = "rclone";

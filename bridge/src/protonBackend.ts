@@ -4,7 +4,7 @@
  *
  * This file is compiled inside a checkout of https://github.com/ProtonDriveApps/sdk (see build.sh).
  */
-import { type NodeEntity, NodeType } from '@protontech/drive-sdk';
+import { DriveEventType, type NodeEntity, NodeType } from '@protontech/drive-sdk';
 
 import { getName, PathType } from '../cli';
 import { init } from '../init';
@@ -26,6 +26,8 @@ interface Reader {
 
 export class ProtonBackend implements Backend {
     private login: LoginState = { state: 'idle', url: null, message: null };
+    private watch: { dispose(): void } | null = null;
+    private changed = 0;
 
     // The SDK allows five downloads at a time, and every idle reader keeps one of them.
     private readonly readers = new ReaderPool<Reader>(5);
@@ -41,7 +43,32 @@ export class ProtonBackend implements Backend {
             enableMetrics: false,
             flags: {},
         });
-        return new ProtonBackend(session);
+        const backend = new ProtonBackend(session);
+        void backend.follow();
+        return backend;
+    }
+
+    changes() {
+        return { watching: this.watch !== null, count: this.changed };
+    }
+
+    /** Listens to the events of the own volume, in addition to the CLI that keeps the caches current. */
+    private async follow() {
+        if (this.watch || !this.session.auth.isLoggedIn()) {
+            return;
+        }
+        try {
+            const root = await this.session.sdk.getMyFilesRootFolder();
+            this.watch = await this.session.sdk.subscribeToTreeEvents(root.treeEventScopeId, async (event) => {
+                // A fast forward only records where to continue from.
+                if (event.type !== DriveEventType.FastForward) {
+                    this.changed++;
+                }
+            });
+        } catch (error) {
+            console.error(`Following changes failed: ${error instanceof Error ? error.message : error}`);
+            setTimeout(() => void this.follow(), 5 * 60 * 1000).unref();
+        }
     }
 
     signedIn() {
@@ -67,6 +94,7 @@ export class ProtonBackend implements Backend {
             }, signal)
             .then(async () => {
                 await this.session.eventsManager.startSubscriptions();
+                await this.follow();
                 this.login = { state: 'succeeded', url: null, message: 'Signed in.' };
             })
             .catch((error: unknown) => {
@@ -80,6 +108,8 @@ export class ProtonBackend implements Backend {
 
     async logout() {
         this.readers.clear();
+        this.watch?.dispose();
+        this.watch = null;
         await this.session.auth.logout();
         await this.session.clearCaches();
         this.login = { state: 'idle', url: null, message: null };

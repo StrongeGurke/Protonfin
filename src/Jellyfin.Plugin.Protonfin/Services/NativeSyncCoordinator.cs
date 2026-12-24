@@ -5,13 +5,19 @@ namespace Jellyfin.Plugin.Protonfin.Services;
 
 public sealed class NativeSyncCoordinator
 {
+    private const int MaxTargetedPaths = 100;
+
     private readonly BridgeManager _bridge;
     private readonly ILibraryManager _libraryManager;
     private readonly ILogger<NativeSyncCoordinator> _logger;
     private readonly SemaphoreSlim _gate = new(1, 1);
+    private readonly ILibraryMonitor _monitor;
+    private readonly InstantStartService _instantStart;
 
-    public NativeSyncCoordinator(BridgeManager bridge, ILibraryManager libraryManager, ILogger<NativeSyncCoordinator> logger)
+    public NativeSyncCoordinator(BridgeManager bridge, ILibraryManager libraryManager, ILogger<NativeSyncCoordinator> logger, ILibraryMonitor monitor, InstantStartService instantStart)
     {
+        _monitor = monitor;
+        _instantStart = instantStart;
         _bridge = bridge;
         _libraryManager = libraryManager;
         _logger = logger;
@@ -50,7 +56,23 @@ public sealed class NativeSyncCoordinator
 
             if (!report.Cancelled && config.RefreshLibrariesAfterSync && (report.Downloaded > 0 || report.Deleted > 0))
             {
-                await _libraryManager.ValidateMediaLibrary(new Progress<double>(), cancellationToken).ConfigureAwait(false);
+                // A few files are looked at directly, which is much faster than scanning everything.
+                if (report.ChangedPaths.Count <= MaxTargetedPaths)
+                {
+                    foreach (var path in report.ChangedPaths)
+                    {
+                        _monitor.ReportFileSystemChanged(path);
+                    }
+                }
+                else
+                {
+                    await _libraryManager.ValidateMediaLibrary(new Progress<double>(), cancellationToken).ConfigureAwait(false);
+                }
+            }
+
+            if (report.Downloaded > 0)
+            {
+                _instantStart.Refresh();
             }
 
             return report;

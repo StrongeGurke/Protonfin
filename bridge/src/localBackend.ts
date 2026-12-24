@@ -1,4 +1,5 @@
 /** Test backend that serves a local folder. It is not part of release builds. */
+import { watch } from 'node:fs';
 import { readdir, stat } from 'node:fs/promises';
 import path from 'node:path';
 
@@ -14,6 +15,19 @@ export class LocalBackend implements Backend {
         signedIn = true,
     ) {
         this.signed = signedIn;
+        try {
+            watch(root, { recursive: true }, () => this.changed++).unref();
+            this.watching = true;
+        } catch {
+            this.watching = false;
+        }
+    }
+
+    private changed = 0;
+    private watching: boolean;
+
+    changes() {
+        return { watching: this.watching, count: this.changed };
     }
 
     signedIn() {

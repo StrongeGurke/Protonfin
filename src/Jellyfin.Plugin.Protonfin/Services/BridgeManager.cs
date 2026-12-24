@@ -5,6 +5,7 @@ using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
 using Jellyfin.Plugin.Protonfin.Configuration;
+using MediaBrowser.Common.Configuration;
 using Microsoft.Extensions.Logging;
 
 namespace Jellyfin.Plugin.Protonfin.Services;
@@ -13,7 +14,11 @@ public sealed record BridgeEntry(string Id, string Name, string Type, long? Size
 
 public sealed record BridgeLogin(string State, string? Url, string? Message);
 
-public sealed record BridgeStatus(string Version, bool SignedIn, BridgeLogin Login);
+public sealed record BridgeChanges(bool Watching, long Count);
+
+public sealed record BridgeStatus(string Version, bool SignedIn, BridgeLogin Login, BridgeChanges? Changes = null);
+
+public sealed record WarmItem(string Id, double? Fraction);
 
 /// <summary>
 /// Runs the Protonfin bridge, the local service that streams from Proton Drive, and talks to it.
@@ -23,6 +28,7 @@ public sealed class BridgeManager : IDisposable
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
 
     private readonly ILogger<BridgeManager> _logger;
+    private readonly string _cacheDirectory;
     private readonly HttpClient _http = new() { Timeout = TimeSpan.FromMinutes(5) };
     private readonly SemaphoreSlim _gate = new(1, 1);
     private readonly Queue<string> _log = new();
@@ -30,9 +36,12 @@ public sealed class BridgeManager : IDisposable
     private string _signature = string.Empty;
     private (string Token, string StreamKey)? _secrets;
 
-    public BridgeManager(ILogger<BridgeManager> logger)
+    public BridgeManager(ILogger<BridgeManager> logger, IApplicationPaths paths)
     {
         _logger = logger;
+
+        // In Jellyfin's cache folder, which backups leave out.
+        _cacheDirectory = Path.Combine(paths.CachePath, "protonfin");
     }
 
     public bool IsRunning => _process is { HasExited: false };
@@ -86,7 +95,7 @@ public sealed class BridgeManager : IDisposable
 
         var config = plugin.Configuration;
         var path = ResolvePath(config, plugin.DataFolderPath);
-        var signature = string.Join('|', path, Port(config), config.BridgeCredentialStore, config.NativeCacheMb, config.NativeReadAhead);
+        var signature = string.Join('|', path, Port(config), config.BridgeCredentialStore, config.NativeCacheMb, config.NativeReadAhead, config.NativeDiskCacheGb);
 
         await _gate.WaitAsync(cancellationToken).ConfigureAwait(false);
         try
@@ -120,6 +129,8 @@ public sealed class BridgeManager : IDisposable
             info.Environment["PROTONFIN_CACHE_MB"] = Math.Clamp(config.NativeCacheMb, 32, 4096).ToString(System.Globalization.CultureInfo.InvariantCulture);
             info.Environment["PROTONFIN_READ_AHEAD"] = Math.Clamp(config.NativeReadAhead, 0, 32).ToString(System.Globalization.CultureInfo.InvariantCulture);
             info.Environment["PROTONFIN_EXIT_ON_STDIN_CLOSE"] = "1";
+            info.Environment["PROTONFIN_DISK_CACHE_DIR"] = _cacheDirectory;
+            info.Environment["PROTONFIN_DISK_CACHE_MB"] = (Math.Clamp(config.NativeDiskCacheGb, 0, 1000) * 1024).ToString(System.Globalization.CultureInfo.InvariantCulture);
 
             var process = new Process { StartInfo = info };
             process.OutputDataReceived += (_, e) => AddLog(e.Data);
@@ -192,10 +203,45 @@ public sealed class BridgeManager : IDisposable
         => SendAsync<JsonElement>(config, HttpMethod.Post, "/auth/logout", cancellationToken);
 
     public Task<List<BridgeEntry>> ListPathAsync(PluginConfiguration config, string path, CancellationToken cancellationToken)
-        => SendAsync<List<BridgeEntry>>(config, HttpMethod.Get, "/list?path=" + Uri.EscapeDataString(path), cancellationToken);
+        => ListAsync(config, "/list?path=" + Uri.EscapeDataString(path), cancellationToken);
 
     public Task<List<BridgeEntry>> ListIdAsync(PluginConfiguration config, string id, CancellationToken cancellationToken)
-        => SendAsync<List<BridgeEntry>>(config, HttpMethod.Get, "/list?id=" + Uri.EscapeDataString(id), cancellationToken);
+        => ListAsync(config, "/list?id=" + Uri.EscapeDataString(id), cancellationToken);
+
+    public Task<JsonElement> StatsAsync(PluginConfiguration config, CancellationToken cancellationToken)
+        => SendAsync<JsonElement>(config, HttpMethod.Get, "/stats", cancellationToken);
+
+    public Task<JsonElement> ClearCacheAsync(PluginConfiguration config, CancellationToken cancellationToken)
+        => SendAsync<JsonElement>(config, HttpMethod.Post, "/cache/clear", cancellationToken);
+
+    public Task<JsonElement> WarmAsync(PluginConfiguration config, IReadOnlyList<WarmItem> items, bool urgent, CancellationToken cancellationToken)
+        => SendAsync<JsonElement>(config, HttpMethod.Post, "/warm", cancellationToken, new { items, urgent });
+
+    /// <summary>The Proton Drive id inside a streaming entry, or null if the file is not one of ours.</summary>
+    public string? StreamId(PluginConfiguration config, string? path)
+    {
+        if (path is null || !path.EndsWith(".strm", StringComparison.OrdinalIgnoreCase))
+        {
+            return null;
+        }
+
+        try
+        {
+            var url = File.ReadAllText(path).Trim();
+            var prefix = BaseUrl(config) + "/s/";
+            if (!url.StartsWith(prefix, StringComparison.Ordinal))
+            {
+                return null;
+            }
+
+            var parts = url[prefix.Length..].Split('/');
+            return parts.Length >= 3 ? Uri.UnescapeDataString(parts[1]) : null;
+        }
+        catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException)
+        {
+            return null;
+        }
+    }
 
     public async Task DownloadAsync(string url, string target, CancellationToken cancellationToken)
     {
@@ -278,10 +324,31 @@ public sealed class BridgeManager : IDisposable
 
     private static string NewSecret() => Convert.ToHexString(RandomNumberGenerator.GetBytes(32));
 
-    private async Task<T> SendAsync<T>(PluginConfiguration config, HttpMethod method, string path, CancellationToken cancellationToken)
+    /// <summary>A listing survives the bridge restarting in the middle of an update.</summary>
+    private async Task<List<BridgeEntry>> ListAsync(PluginConfiguration config, string path, CancellationToken cancellationToken)
+    {
+        for (var attempt = 0; ; attempt++)
+        {
+            try
+            {
+                return await SendAsync<List<BridgeEntry>>(config, HttpMethod.Get, path, cancellationToken).ConfigureAwait(false);
+            }
+            catch (HttpRequestException) when (attempt < 2)
+            {
+                await Task.Delay(TimeSpan.FromSeconds(2 * (attempt + 1)), cancellationToken).ConfigureAwait(false);
+                await EnsureRunningAsync(cancellationToken).ConfigureAwait(false);
+            }
+        }
+    }
+
+    private async Task<T> SendAsync<T>(PluginConfiguration config, HttpMethod method, string path, CancellationToken cancellationToken, object? payload = null)
     {
         using var request = new HttpRequestMessage(method, BaseUrl(config) + path);
         request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", Secrets().Token);
+        if (payload is not null)
+        {
+            request.Content = new StringContent(JsonSerializer.Serialize(payload, Json), Encoding.UTF8, "application/json");
+        }
         using var response = await _http.SendAsync(request, cancellationToken).ConfigureAwait(false);
         var body = await response.Content.ReadAsStringAsync(cancellationToken).ConfigureAwait(false);
         if (!response.IsSuccessStatusCode)

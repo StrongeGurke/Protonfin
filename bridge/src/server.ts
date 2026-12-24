@@ -1,7 +1,7 @@
 import { createHmac, timingSafeEqual } from 'node:crypto';
 
 import { type Backend, BadRequestError, NotFoundError } from './backend';
-import { ChunkStore, type StreamOptions } from './stream';
+import { ChunkStore, type StreamOptions, type WarmItem } from './stream';
 
 export interface ServerOptions extends StreamOptions {
     version: string;
@@ -116,7 +116,26 @@ export function startServer(backend: Backend, options: ServerOptions) {
                     version: options.version,
                     signedIn: backend.signedIn(),
                     login: backend.loginState(),
+                    changes: backend.changes(),
                 });
+            case 'GET /stats':
+                return Response.json({
+                    streams: store.active(),
+                    traffic: store.traffic,
+                    disk: options.disk?.usage ?? null,
+                    warm: store.warmState,
+                });
+            case 'POST /warm': {
+                const body = (await request.json().catch(() => null)) as { items?: unknown; urgent?: unknown } | null;
+                if (!Array.isArray(body?.items) || body.items.length > 5000) {
+                    throw new BadRequestError('items is required');
+                }
+                const items = body.items.filter(
+                    (item): item is WarmItem => typeof (item as WarmItem | null)?.id === 'string',
+                );
+                store.warm(items, body.urgent === true);
+                return Response.json({ queued: items.length });
+            }
             case 'POST /auth/login':
                 return Response.json(await backend.startLogin());
             case 'POST /auth/logout':

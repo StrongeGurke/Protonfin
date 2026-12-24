@@ -43,6 +43,10 @@ public sealed class SyncReport
     public List<string> Errors { get; set; } = new();
 
     public List<string> Warnings { get; set; } = new();
+
+    /// <summary>Files an update wrote or removed, so that only those are looked at again.</summary>
+    [System.Text.Json.Serialization.JsonIgnore]
+    public List<string> ChangedPaths { get; } = new();
 }
 
 public sealed class ManifestEntry

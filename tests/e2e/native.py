@@ -156,7 +156,7 @@ def main():
 
         def configure():
             set_config(env, NativeEnabled=True, BridgePath="/opt/bridge/protonfin-bridge", EnvironmentMode="inherit",
-                       RefreshLibrariesAfterSync=True, NativeReadAhead=4,
+                       RefreshLibrariesAfterSync=True, NativeReadAhead=4, AutoUpdate=False,
                        Mappings=[{"Name": "Movies", "RemotePath": "/my-files/Movies", "Enabled": True}])
             s = wait_for(lambda: (lambda x: x.get("running") and x.get("signedIn") and x)(status()), 60, 2, "the bridge")
             assert s.get("signedIn"), s
@@ -168,7 +168,7 @@ def main():
 
         def access():
             anonymous = Api(env.api.base)
-            for method, path in (("GET", "Status"), ("POST", "Update"), ("POST", "Logout"), ("GET", "Browse")):
+            for method, path in (("GET", "Status"), ("POST", "Update"), ("POST", "Logout"), ("GET", "Browse"), ("GET", "Stats"), ("POST", "ClearCache")):
                 code, _, _ = anonymous.request(method, f"/Protonfin/Native/{path}", auth=False)
                 assert code in (401, 403), f"{path}: {code}"
             secret = dexec("sh", "-c", "find /config -name bridge-secrets -exec stat -c %a {} \\;").stdout.strip()
@@ -348,6 +348,47 @@ def main():
             assert count == "1", f"{count} bridge processes"
             return "restarted after a crash and after a Jellyfin restart, old links still work"
         check("Recovery after crash and restart", recovery)
+
+        def instant_start():
+            def stats():
+                return env.api.json("GET", "/Protonfin/Native/Stats")
+
+            item = movie("Long Film")
+            env.api.json("POST", "/Protonfin/Native/ClearCache")
+            assert stats()["disk"]["bytes"] == 0, stats()
+            before = stats()["warm"]["done"]
+            # Opening the page of a film is enough to prepare it.
+            env.api.json("GET", f"/Items/{item['Id']}?userId={env.user_id}")
+            s = wait_for(lambda: (lambda x: x["warm"]["done"] > before and x["disk"]["bytes"] > 0 and x)(stats()), 90, 2, "the prepared film")
+            modes = dexec("sh", "-c", "stat -c %a /cache/protonfin; stat -c %a /cache/protonfin/* | sort -u").stdout.split()
+            assert modes == ["700", "600"], f"cache permissions {modes}"
+            code, _, _ = stream(item["Id"], {"Range": "bytes=0-99999"})
+            assert code == 206
+            after = stats()
+            assert after["traffic"]["fromProton"] == s["traffic"]["fromProton"], "the start must come from the cache"
+            assert any(x["name"] == "Long Film (2021).mkv" for x in after["streams"]), after["streams"]
+            return f"{s['disk']['blocks']} blocks prepared, start served from the cache, shown as streaming"
+        check("Instant start and live activity", instant_start)
+
+        def auto_update():
+            set_config(env, AutoUpdate=True)
+            assert wait_for(lambda: status().get("watching"), 60, 2, "change events")
+            folder = env.work / "remote" / "Movies" / "New Arrival (2024)"
+            folder.mkdir()
+            shutil.copy(source_file("Test Movie (2020)"), folder / "New Arrival (2024).mp4")
+            started = time.time()
+            wait_for(lambda: any("New Arrival" in i["Path"] and i.get("RunTimeTicks", 1) for i in movies().values()), 240, 3, "the new film")
+            added = time.time() - started
+
+            def timed():
+                data = env.api.json("GET", f"/Items?userId={env.user_id}&Recursive=true&IncludeItemTypes=Movie&Fields=Path")["Items"]
+                return any("New Arrival" in i["Path"] and i.get("RunTimeTicks", 0) > 0 for i in data)
+            wait_for(timed, 180, 3, "its duration")
+            shutil.rmtree(folder)
+            wait_for(lambda: not any("New Arrival" in i["Path"] for i in movies().values()), 240, 3, "the removal")
+            set_config(env, AutoUpdate=False)
+            return f"new film in Jellyfin after {added:.0f}s without a manual update, removal followed"
+        check("Changes appear by themselves", auto_update)
 
         def removal():
             shutil.rmtree(env.work / "remote" / "Movies" / "Test Movie (2020)")

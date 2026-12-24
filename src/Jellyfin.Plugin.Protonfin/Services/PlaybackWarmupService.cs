@@ -1,4 +1,3 @@
-using System.Net.Http.Headers;
 using Jellyfin.Data.Enums;
 using MediaBrowser.Controller.Entities;
 using MediaBrowser.Controller.Entities.TV;
@@ -10,17 +9,16 @@ using Microsoft.Extensions.Logging;
 namespace Jellyfin.Plugin.Protonfin.Services;
 
 /// <summary>While an episode plays, the beginning of the next one is loaded so that it starts at once.</summary>
-public sealed class PlaybackWarmupService : IHostedService, IDisposable
+public sealed class PlaybackWarmupService : IHostedService
 {
-    private const int WarmupBytes = 8 * 1024 * 1024;
-
     private readonly ISessionManager _sessions;
     private readonly ILibraryManager _libraryManager;
     private readonly ILogger<PlaybackWarmupService> _logger;
-    private readonly HttpClient _http = new() { Timeout = TimeSpan.FromMinutes(2) };
+    private readonly InstantStartService _instantStart;
 
-    public PlaybackWarmupService(ISessionManager sessions, ILibraryManager libraryManager, ILogger<PlaybackWarmupService> logger)
+    public PlaybackWarmupService(ISessionManager sessions, ILibraryManager libraryManager, ILogger<PlaybackWarmupService> logger, InstantStartService instantStart)
     {
+        _instantStart = instantStart;
         _sessions = sessions;
         _libraryManager = libraryManager;
         _logger = logger;
@@ -38,18 +36,16 @@ public sealed class PlaybackWarmupService : IHostedService, IDisposable
         return Task.CompletedTask;
     }
 
-    public void Dispose() => _http.Dispose();
-
     private void OnPlaybackStart(object? sender, PlaybackProgressEventArgs e)
     {
         var config = Plugin.Instance?.Configuration;
         if (config is { NativeEnabled: true, PreloadNextEpisode: true } && e.Item is Episode episode)
         {
-            _ = Task.Run(() => WarmAsync(episode, BridgeManager.BaseUrl(config) + "/s/"));
+            _ = Task.Run(() => WarmAsync(episode));
         }
     }
 
-    private async Task WarmAsync(Episode episode, string prefix)
+    private async Task WarmAsync(Episode episode)
     {
         try
         {
@@ -65,23 +61,12 @@ public sealed class PlaybackWarmupService : IHostedService, IDisposable
                 .SkipWhile(i => i.Id != episode.Id)
                 .Skip(1)
                 .FirstOrDefault();
-            if (next?.Path is null || !next.Path.EndsWith(".strm", StringComparison.OrdinalIgnoreCase))
+            if (next is not null)
             {
-                return;
+                await _instantStart.PrepareAsync(next, null, true).ConfigureAwait(false);
             }
-
-            var url = (await File.ReadAllTextAsync(next.Path).ConfigureAwait(false)).Trim();
-            if (!url.StartsWith(prefix, StringComparison.Ordinal))
-            {
-                return;
-            }
-
-            using var request = new HttpRequestMessage(HttpMethod.Get, url);
-            request.Headers.Range = new RangeHeaderValue(0, WarmupBytes - 1);
-            using var response = await _http.SendAsync(request, HttpCompletionOption.ResponseHeadersRead).ConfigureAwait(false);
-            await response.Content.CopyToAsync(Stream.Null).ConfigureAwait(false);
         }
-        catch (Exception ex) when (ex is HttpRequestException || ex is IOException || ex is TaskCanceledException)
+        catch (Exception ex) when (ex is InvalidOperationException || ex is IOException)
         {
             _logger.LogDebug("Protonfin could not preload the next episode: {Message}", ex.Message);
         }

@@ -20,12 +20,15 @@
 3. Click **Sign in with Proton** and sign in on Proton's own website. Protonfin never sees your password.
 4. **Browse Proton Drive**, click **Add** next to your folders, then **Add to library**.
 
-That is all. New files appear within an hour, or at once with **Update now**.
+That is all. New files appear by themselves, usually within about a minute.
 
 ## Features
 
 - **Original quality.** Jellyfin gets your files byte for byte. It only converts when a player cannot play a format.
-- **Fast seeking.** Files are read in 4 MiB blocks, in parallel, with read ahead and a memory cache.
+- **Instant start.** The first seconds of films and episodes are already on your server, the ones you are watching first.
+- **Fast seeking.** Files are read in 4 MiB blocks, in parallel, with read ahead, a memory cache and a disk cache.
+- **Up to date by itself.** Upload to Proton Drive and it shows up in Jellyfin.
+- **Now streaming.** See what plays, how fast it arrives and how much the cache saved.
 - **Ready before you press play.** Duration, resolution and audio tracks are read after each update, so quality badges, progress bars and resume work from the start.
 - **Next episode preload.** While an episode plays, the next one is already loading.
 - **Films, series and music**, with your subtitles, NFO files and artwork next to them.
@@ -46,6 +49,7 @@ Proton Drive is end-to-end encrypted, so something on your server has to decrypt
 ## Good to know
 
 - Want subtitles only for foreign audio? In Jellyfin open **Profile > Subtitles**, set the preferred language and choose **Smart**.
+- The disk cache (5 GB by default) holds decrypted parts of your files. Change its size or set it to 0 under **Settings > Playback**.
 - Keep **trickplay images** and **chapter image extraction** off for these libraries: they read whole films. The **Add to library** button does this for you.
 - The sign-in session is stored on your server, readable only by the Jellyfin user. Choose `pass` in the expert settings to encrypt it.
 - While seeking, block checksums and the uploader signature are not verified (an SDK limitation). The data is still decrypted with your keys.

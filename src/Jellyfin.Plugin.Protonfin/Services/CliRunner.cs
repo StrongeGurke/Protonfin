@@ -8,6 +8,25 @@ namespace Jellyfin.Plugin.Protonfin.Services;
 
 public sealed class CliRunner
 {
+    /// <summary>Whether the program can be found, either at the given path or on PATH.</summary>
+    public static bool Exists(string? path)
+    {
+        if (string.IsNullOrWhiteSpace(path))
+        {
+            return false;
+        }
+
+        if (path.Contains('/', StringComparison.Ordinal) || path.Contains('\\', StringComparison.Ordinal))
+        {
+            return File.Exists(path);
+        }
+
+        var names = OperatingSystem.IsWindows() ? new[] { path, path + ".exe" } : new[] { path };
+        return (Environment.GetEnvironmentVariable("PATH") ?? string.Empty)
+            .Split(Path.PathSeparator, StringSplitOptions.RemoveEmptyEntries)
+            .Any(folder => names.Any(name => File.Exists(Path.Combine(folder, name))));
+    }
+
     private static readonly Regex EnvName = new("^[A-Za-z_][A-Za-z0-9_]*$", RegexOptions.Compiled);
 
     private readonly PluginConfiguration _config;

@@ -20,12 +20,16 @@ public class PluginServiceRegistrator : IPluginServiceRegistrator
         serviceCollection.AddSingleton<NativeLibrary>();
         serviceCollection.AddSingleton<LibrarySetup>();
         serviceCollection.AddSingleton<LibraryMigration>();
+        serviceCollection.AddSingleton<InstantStartService>();
+        serviceCollection.AddHostedService(provider => provider.GetRequiredService<InstantStartService>());
+        serviceCollection.AddHostedService<ChangeWatcherService>();
         serviceCollection.AddHostedService<PlaybackWarmupService>();
         serviceCollection.AddHostedService<MediaInfoHostedService>();
         serviceCollection.AddHostedService<BridgeHostedService>();
         serviceCollection.Configure<MvcOptions>(options => {
             options.Filters.Add<PlaybackInfoFilter>();
             options.Filters.Add<AudioStreamFilter>();
+            options.Filters.Add<BrowseWarmFilter>();
         });
         serviceCollection.AddHostedService<MountHostedService>();
         serviceCollection.AddHostedService<StartupSyncHostedService>();

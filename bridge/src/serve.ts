@@ -1,4 +1,5 @@
 import type { Backend } from './backend';
+import { DiskCache } from './diskCache';
 import { startServer } from './server';
 
 function number(name: string, fallback: number, min: number, max: number): number {
@@ -19,6 +20,22 @@ export async function serve(createBackend: () => Promise<Backend>, version: stri
     const token = secret('PROTONFIN_TOKEN');
     const streamKey = secret('PROTONFIN_STREAM_KEY');
     const backend = await createBackend();
+    const cacheDirectory = process.env.PROTONFIN_DISK_CACHE_DIR;
+    const diskMb = number('PROTONFIN_DISK_CACHE_MB', 0, 0, 1024 * 1024);
+    let disk: DiskCache | null = null;
+    if (cacheDirectory) {
+        try {
+            // With a size of zero the constructor removes what an earlier setting left behind.
+            const cache = new DiskCache({
+                directory: cacheDirectory,
+                maxBytes: diskMb * 1024 * 1024,
+                minFreeBytes: 5 * 1024 * 1024 * 1024,
+            });
+            disk = diskMb > 0 ? cache : null;
+        } catch (error) {
+            console.error(`Disk cache is off: ${error instanceof Error ? error.message : error}`);
+        }
+    }
     const server = startServer(backend, {
         version,
         token,
@@ -29,6 +46,7 @@ export async function serve(createBackend: () => Promise<Backend>, version: stri
         readAhead: number('PROTONFIN_READ_AHEAD', 8, 0, 32),
         parallel: number('PROTONFIN_PARALLEL', 5, 1, 5),
         retries: 2,
+        disk,
     });
     console.log(`Protonfin bridge ${version} listening on ${server.hostname}:${server.port}`);
 

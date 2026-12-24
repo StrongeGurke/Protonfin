@@ -22,6 +22,13 @@ public class SyncScheduledTask : IScheduledTask
 
     public async Task ExecuteAsync(IProgress<double> progress, CancellationToken cancellationToken)
     {
+        // Where only streaming is used, the mirror sync must not report a failure every night.
+        var config = Plugin.Instance?.Configuration;
+        if (config is { NativeEnabled: true } && !CliRunner.Exists(config.CliPath))
+        {
+            return;
+        }
+
         await _coordinator.RunAsync(false, progress, cancellationToken).ConfigureAwait(false);
     }
 

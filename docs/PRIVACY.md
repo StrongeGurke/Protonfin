@@ -7,6 +7,7 @@ Protonfin is a plugin that runs on your own server. It has no telemetry, no anal
 - Your settings, in Jellyfin's plugin configuration.
 - Mirror manifests and sync history (file paths and sizes, timestamps, counts) in the plugin's data folder.
 - Mirrored files in the mirror folder and cached files in the cache folder. These are decrypted copies of your Proton Drive content.
+- Native mode keeps a disk cache of parts of your files in `protonfin` inside Jellyfin's cache folder, decrypted and readable only by the Jellyfin user. File names there are hashes. Signing out empties it, and a size of 0 switches it off.
 
 ## What the plugin does not store
 
@@ -22,4 +23,4 @@ Links, tokens, and passwords are hidden in plugin logs and reports by default. T
 
 ## Your responsibilities
 
-Mirrored and cached files are unencrypted on your server's disk. Protect the server, use disk encryption where appropriate, and restrict access to the mirror, cache, and rclone config folders.
+Mirrored and cached files, including the disk cache of Native mode, are unencrypted on your server's disk. Protect the server, use disk encryption where appropriate, and restrict access to the mirror, cache, and rclone config folders.

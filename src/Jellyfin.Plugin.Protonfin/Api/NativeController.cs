@@ -61,6 +61,8 @@ public class NativeController : ControllerBase
             running = _bridge.IsRunning,
             version = status?.Version,
             signedIn = status?.SignedIn ?? false,
+            watching = status?.Changes?.Watching ?? false,
+            autoUpdate = plugin.Configuration.AutoUpdate,
             loginState = status?.Login.State,
             loginUrl = status?.Login.Url,
             message = _bridge.LastError ?? status?.Login.Message,
@@ -84,6 +86,30 @@ public class NativeController : ControllerBase
             log = _bridge.RecentLog,
         });
     }
+
+    /// <summary>What is being streamed right now, and how much the cache saved.</summary>
+    [HttpGet("Stats")]
+    public async Task<ActionResult<object>> GetStats(CancellationToken cancellationToken)
+    {
+        var plugin = Plugin.Instance;
+        if (plugin is null || !_bridge.IsRunning)
+        {
+            return Ok(new { });
+        }
+
+        try
+        {
+            return Ok(await _bridge.StatsAsync(plugin.Configuration, cancellationToken).ConfigureAwait(false));
+        }
+        catch (Exception ex) when (ex is InvalidOperationException || ex is HttpRequestException)
+        {
+            return StatusCode(502, new { message = ex.Message });
+        }
+    }
+
+    [HttpPost("ClearCache")]
+    public Task<ActionResult<object>> ClearCache(CancellationToken cancellationToken)
+        => WithBridge(async config => await _bridge.ClearCacheAsync(config, cancellationToken).ConfigureAwait(false), cancellationToken);
 
     [HttpPost("Login")]
     public Task<ActionResult<object>> Login(CancellationToken cancellationToken)

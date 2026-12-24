@@ -22,7 +22,15 @@ export interface LoginState {
 export class NotFoundError extends Error {}
 export class BadRequestError extends Error {}
 
+/** Tells whether something changed in the Drive since the bridge started. */
+export interface Changes {
+    /** False while changes cannot be followed, then only regular full updates find them. */
+    watching: boolean;
+    count: number;
+}
+
 export interface Backend {
+    changes(): Changes;
     signedIn(): boolean;
     startLogin(): Promise<LoginState>;
     loginState(): LoginState;

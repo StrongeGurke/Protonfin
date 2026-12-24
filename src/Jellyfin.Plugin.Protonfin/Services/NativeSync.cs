@@ -231,6 +231,7 @@ public sealed class NativeSync
 
         manifest[target] = new ManifestEntry { Size = video ? 0 : size, Stamp = stamp };
         report.Downloaded++;
+        report.ChangedPaths.Add(path);
     }
 
     private void Remove(string localRoot, Dictionary<string, ManifestEntry> manifest, HashSet<string> seen, SyncReport report)
@@ -251,6 +252,7 @@ public sealed class NativeSync
             {
                 File.Delete(path);
                 report.Deleted++;
+                report.ChangedPaths.Add(path);
 
                 var folder = Path.GetDirectoryName(path);
                 while (folder is not null && PathSafety.IsUnder(localRoot, folder) && !Directory.EnumerateFileSystemEntries(folder).Any())
