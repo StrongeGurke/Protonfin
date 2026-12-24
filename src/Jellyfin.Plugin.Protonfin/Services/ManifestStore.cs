@@ -46,6 +46,27 @@ public sealed class ManifestStore
         File.Move(temp, path, true);
     }
 
+    public RemovalState LoadState(string key)
+    {
+        try
+        {
+            var path = PathFor(key) + ".state";
+            return File.Exists(path) ? JsonSerializer.Deserialize<RemovalState>(File.ReadAllText(path)) ?? new RemovalState() : new RemovalState();
+        }
+        catch (Exception ex) when (ex is JsonException || ex is IOException)
+        {
+            return new RemovalState();
+        }
+    }
+
+    public void SaveState(string key, RemovalState state)
+    {
+        Directory.CreateDirectory(_directory);
+        var path = PathFor(key) + ".state";
+        File.WriteAllText(path + ".tmp", JsonSerializer.Serialize(state));
+        File.Move(path + ".tmp", path, true);
+    }
+
     private string PathFor(string key)
     {
         var safe = PathSafety.SanitizeName(key) ?? "mapping";

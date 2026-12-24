@@ -9,6 +9,7 @@ namespace Jellyfin.Plugin.Protonfin.Services;
 public sealed class NativeSync
 {
     private const long MaxSidecarBytes = 32 * 1024 * 1024;
+    private const int ParallelListings = 4;
 
     private static readonly HashSet<string> Media = new(StringComparer.OrdinalIgnoreCase)
     {
@@ -22,15 +23,18 @@ public sealed class NativeSync
     };
 
     private readonly PluginConfiguration _config;
-    private readonly BridgeManager _bridge;
+    private readonly INativeSource _source;
     private readonly ManifestStore _manifests;
     private readonly string _root;
     private readonly Action<string> _log;
+    private readonly bool _removeNow;
 
-    public NativeSync(PluginConfiguration config, BridgeManager bridge, ManifestStore manifests, string root, Action<string> log)
+    /// <param name="removeNow">The administrator confirmed that everything missing may be removed.</param>
+    public NativeSync(PluginConfiguration config, INativeSource source, ManifestStore manifests, string root, Action<string> log, bool removeNow = false)
     {
         _config = config;
-        _bridge = bridge;
+        _source = source;
+        _removeNow = removeNow;
         _manifests = manifests;
         _root = root;
         _log = log;
@@ -101,79 +105,23 @@ public sealed class NativeSync
             while (pending.Count > 0)
             {
                 cancellationToken.ThrowIfCancellationRequested();
-                var (id, relative) = pending.Pop();
-                List<BridgeEntry> entries;
-                try
+                var batch = new List<(string? Id, string Relative)>();
+                while (batch.Count < ParallelListings && pending.TryPop(out var folder))
                 {
-                    entries = id is null
-                        ? await _bridge.ListPathAsync(_config, remoteRoot, cancellationToken).ConfigureAwait(false)
-                        : await _bridge.ListIdAsync(_config, id, cancellationToken).ConfigureAwait(false);
-                }
-                catch (Exception ex) when (ex is InvalidOperationException || ex is HttpRequestException)
-                {
-                    complete = false;
-                    Fail(report, $"Listing {remoteRoot}/{relative} failed: {ex.Message}");
-                    continue;
+                    batch.Add(folder);
                 }
 
-                var names = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-                foreach (var entry in entries.OrderBy(e => e.Name, StringComparer.Ordinal))
+                var listings = await Task.WhenAll(batch.Select(f => ListAsync(f.Id, remoteRoot, f.Relative, cancellationToken))).ConfigureAwait(false);
+                foreach (var ((_, relative), (entries, error)) in batch.Zip(listings))
                 {
-                    var safe = PathSafety.SanitizeName(entry.Name);
-                    if (safe is null || !names.Add(safe))
+                    if (entries is null)
                     {
                         complete = false;
-                        Warn(report, $"Skipped '{entry.Name}': unusable or colliding name.");
+                        Fail(report, $"Listing {remoteRoot}/{relative} failed: {error}");
                         continue;
                     }
 
-                    var child = relative.Length == 0 ? safe : relative + "/" + safe;
-                    if (exclusions.IsExcluded(child))
-                    {
-                        continue;
-                    }
-
-                    if (entry.Type == "folder")
-                    {
-                        pending.Push((entry.Id, child));
-                        continue;
-                    }
-
-                    var extension = Path.GetExtension(safe).TrimStart('.');
-                    var video = Media.Contains(extension);
-                    if (!video && !Sidecars.Contains(extension))
-                    {
-                        skippedOther++;
-                        continue;
-                    }
-
-                    if (video && minSize > 0 && entry.Size < minSize)
-                    {
-                        continue;
-                    }
-
-                    var target = video ? child[..^(extension.Length + 1)] + ".strm" : child;
-                    if (video && seen.Contains(target))
-                    {
-                        target = child[..^(extension.Length + 1)] + " - " + extension + ".strm";
-                    }
-
-                    var path = Path.Combine(localRoot, target.Replace('/', Path.DirectorySeparatorChar));
-                    if (!PathSafety.IsUnder(localRoot, path))
-                    {
-                        Warn(report, $"Skipped '{entry.Name}': resolves outside of the library folder.");
-                        continue;
-                    }
-
-                    seen.Add(target);
-                    try
-                    {
-                        await WriteAsync(entry, video, path, target, manifest, report, cancellationToken).ConfigureAwait(false);
-                    }
-                    catch (Exception ex) when (ex is IOException || ex is HttpRequestException)
-                    {
-                        Fail(report, $"{child}: {ex.Message}");
-                    }
+                    skippedOther += await FolderAsync(entries, relative).ConfigureAwait(false);
                 }
             }
 
@@ -184,23 +132,121 @@ public sealed class NativeSync
 
             if (complete)
             {
-                Remove(localRoot, manifest, seen, report);
+                Remove(key, localRoot, manifest, seen, report);
             }
         }
         finally
         {
             _manifests.Save(key, manifest);
         }
+
+        // One listing failed or a name was unusable: then nothing may be removed.
+        async Task<int> FolderAsync(List<BridgeEntry> entries, string relative)
+        {
+            var skipped = 0;
+            var names = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            foreach (var entry in entries.OrderBy(e => e.Name, StringComparer.Ordinal))
+            {
+                var safe = PathSafety.SanitizeName(entry.Name);
+                if (safe is null || !names.Add(safe))
+                {
+                    complete = false;
+                    Warn(report, $"Skipped '{entry.Name}': unusable or colliding name.");
+                    continue;
+                }
+
+                var child = relative.Length == 0 ? safe : relative + "/" + safe;
+                if (exclusions.IsExcluded(child))
+                {
+                    continue;
+                }
+
+                if (entry.Type == "folder")
+                {
+                    pending.Push((entry.Id, child));
+                    continue;
+                }
+
+                var extension = Path.GetExtension(safe).TrimStart('.');
+                var video = Media.Contains(extension);
+                if (!video && !Sidecars.Contains(extension))
+                {
+                    skipped++;
+                    continue;
+                }
+
+                if (video && minSize > 0 && entry.Size < minSize)
+                {
+                    continue;
+                }
+
+                var target = video ? child[..^(extension.Length + 1)] + ".strm" : child;
+                if (video && seen.Contains(target))
+                {
+                    target = child[..^(extension.Length + 1)] + " - " + extension + ".strm";
+                }
+
+                var path = Path.Combine(localRoot, target.Replace('/', Path.DirectorySeparatorChar));
+                if (!PathSafety.IsUnder(localRoot, path))
+                {
+                    Warn(report, $"Skipped '{entry.Name}': resolves outside of the library folder.");
+                    continue;
+                }
+
+                seen.Add(target);
+                try
+                {
+                    await WriteAsync(entry, video, path, target, manifest, report, cancellationToken).ConfigureAwait(false);
+                }
+                catch (Exception ex) when (ex is IOException || ex is HttpRequestException)
+                {
+                    Fail(report, $"{child}: {ex.Message}");
+                }
+            }
+
+            return skipped;
+        }
+    }
+
+    private async Task<(List<BridgeEntry>? Entries, string? Error)> ListAsync(string? id, string remoteRoot, string relative, CancellationToken cancellationToken)
+    {
+        try
+        {
+            return (await _source.ListAsync(id, remoteRoot, cancellationToken).ConfigureAwait(false), null);
+        }
+        catch (Exception ex) when (ex is InvalidOperationException || ex is HttpRequestException)
+        {
+            return (null, ex.Message);
+        }
+        catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
+        {
+            return (null, "Proton Drive took too long to answer.");
+        }
     }
 
     private async Task WriteAsync(BridgeEntry entry, bool video, string path, string target, Dictionary<string, ManifestEntry> manifest, SyncReport report, CancellationToken cancellationToken)
     {
-        var url = _bridge.StreamUrl(_config, entry.Id, entry.Name);
+        var url = _source.StreamUrl(entry.Id, entry.Name);
         var stamp = video ? url : entry.Id + "|" + entry.Modified;
         var size = entry.Size ?? 0;
+        var revision = video ? entry.Modified + "|" + size : null;
         var known = manifest.TryGetValue(target, out var old);
         if (known && old!.Stamp == stamp && (video || old.Size == size) && File.Exists(path))
         {
+            if (video && old.Revision != revision)
+            {
+                // The link stays the same when a video is replaced. The new date makes Jellyfin read
+                // its details again. Entries of older versions carry no revision yet.
+                if (old.Revision is not null)
+                {
+                    File.SetLastWriteTimeUtc(path, DateTime.UtcNow);
+                    report.Replaced++;
+                    report.ChangedPaths.Add(path);
+                }
+
+                old.Revision = revision;
+            }
+
             report.Skipped++;
             return;
         }
@@ -221,29 +267,49 @@ public sealed class NativeSync
         Directory.CreateDirectory(Path.GetDirectoryName(path)!);
         if (video)
         {
-            await File.WriteAllTextAsync(path, url + "\n", cancellationToken).ConfigureAwait(false);
+            var temp = path + ".protonfin-part";
+            await File.WriteAllTextAsync(temp, url + "\n", cancellationToken).ConfigureAwait(false);
+            File.Move(temp, path, true);
         }
         else
         {
-            await _bridge.DownloadAsync(url, path, cancellationToken).ConfigureAwait(false);
+            await _source.DownloadAsync(url, path, cancellationToken).ConfigureAwait(false);
             report.BytesDownloaded += size;
         }
 
-        manifest[target] = new ManifestEntry { Size = video ? 0 : size, Stamp = stamp };
+        manifest[target] = new ManifestEntry { Size = video ? 0 : size, Stamp = stamp, Revision = revision };
         report.Downloaded++;
         report.ChangedPaths.Add(path);
     }
 
-    private void Remove(string localRoot, Dictionary<string, ManifestEntry> manifest, HashSet<string> seen, SyncReport report)
+    private void Remove(string key, string localRoot, Dictionary<string, ManifestEntry> manifest, HashSet<string> seen, SyncReport report)
     {
         var gone = manifest.Keys.Where(k => !seen.Contains(k)).ToList();
+        var state = _manifests.LoadState(key);
+
+        // Removals that follow from a changed setting are intended.
+        var settings = _config.ExcludePatterns + "|" + _config.MinFileSizeMb;
+        var intended = _removeNow || (state.HeldSince is null && state.Settings is not null && state.Settings != settings);
+        state.Settings = settings;
 
         // An account that suddenly looks empty is more likely a fault than a clean up.
-        if (gone.Count > 0 && seen.Count == 0)
+        var empty = gone.Count > 0 && seen.Count == 0;
+        if (!intended && (empty || (_config.ProtectRemovals && RemovalGuard.IsLarge(gone.Count, manifest.Count))))
         {
-            Warn(report, $"Nothing was found in Proton Drive, so the {gone.Count} existing entries were kept.");
-            return;
+            state.HeldSince ??= DateTimeOffset.UtcNow;
+            if (empty || DateTimeOffset.UtcNow - state.HeldSince < RemovalGuard.Wait)
+            {
+                report.HeldBack += gone.Count;
+                Warn(report, empty
+                    ? $"Nothing was found in Proton Drive, so the {gone.Count} existing entries were kept."
+                    : $"{gone.Count} entries are missing in Proton Drive at once. They are kept for {RemovalGuard.Wait.TotalHours:0} hours in case this is a temporary fault.");
+                _manifests.SaveState(key, state);
+                return;
+            }
         }
+
+        state.HeldSince = null;
+        _manifests.SaveState(key, state);
 
         foreach (var relative in gone)
         {

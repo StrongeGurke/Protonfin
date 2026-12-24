@@ -31,6 +31,9 @@ jobs:
           dotnet-version: ${{ matrix.dotnet }}
       - name: Build
         run: dotnet build src/Jellyfin.Plugin.Protonfin -c Release -p:JellyfinAbi=${{ matrix.abi }}
+      - name: Unit tests
+        if: matrix.abi == '12'
+        run: dotnet test tests/Unit
 
   bridge:
     runs-on: ubuntu-latest
@@ -44,6 +47,18 @@ jobs:
         run: cd bridge && bun test
       - name: Build against the Proton Drive SDK
         run: bridge/build.sh bun-linux-x64-baseline
+
+  native:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        abi: ["10.11", "12"]
+    steps:
+      - uses: actions/checkout@v7
+      - name: Native mode end to end
+        run: python3 tests/e2e/native.py --abi "${{ matrix.abi }}"
 
   validate:
     runs-on: ubuntu-latest

@@ -26,8 +26,9 @@ That is all. New files appear by themselves, usually within about a minute.
 
 - **Original quality.** Jellyfin gets your files byte for byte. It only converts when a player cannot play a format.
 - **Instant start.** The first seconds of films and episodes are already on your server, the ones you are watching first.
-- **Fast seeking.** Files are read in 4 MiB blocks, in parallel, with read ahead, a memory cache and a disk cache.
-- **Up to date by itself.** Upload to Proton Drive and it shows up in Jellyfin.
+- **Fast and exact seeking.** Files are read in 4 MiB blocks, in parallel, with read ahead, a memory cache and a disk cache. Jellyfin gets the key frame index of every MKV film, so skipping is as exact as with a local file.
+- **Downloads work.** "Download" in Jellyfin gives the original film, not a link.
+- **Up to date by itself.** Upload to Proton Drive and it shows up in Jellyfin. If a lot vanishes at once, your library is kept for a while in case it was only a fault.
 - **Now streaming.** See what plays, how fast it arrives and how much the cache saved.
 - **Ready before you press play.** Duration, resolution and audio tracks are read after each update, so quality badges, progress bars and resume work from the start.
 - **Next episode preload.** While an episode plays, the next one is already loading.

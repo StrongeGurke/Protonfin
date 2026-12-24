@@ -20,11 +20,13 @@ public sealed class InstantStartService : BackgroundService
     private readonly IUserManager _users;
     private readonly IUserDataManager _userData;
     private readonly ILogger<InstantStartService> _logger;
+    private readonly SeekIndexService _seekIndex;
     private readonly SemaphoreSlim _requested = new(0, 1);
     private readonly ConcurrentDictionary<Guid, DateTime> _recent = new();
 
-    public InstantStartService(BridgeManager bridge, NativeLibrary library, IUserManager users, IUserDataManager userData, ILogger<InstantStartService> logger)
+    public InstantStartService(BridgeManager bridge, NativeLibrary library, IUserManager users, IUserDataManager userData, ILogger<InstantStartService> logger, SeekIndexService seekIndex)
     {
+        _seekIndex = seekIndex;
         _bridge = bridge;
         _library = library;
         _users = users;
@@ -56,16 +58,22 @@ public sealed class InstantStartService : BackgroundService
             return;
         }
 
-        var id = _bridge.StreamId(plugin.Configuration, item.Path);
+        var id = BridgeManager.StreamId(plugin.Configuration, item);
         if (id is null)
         {
             return;
+        }
+
+        if (_recent.Count > 1000)
+        {
+            _recent.Clear();
         }
 
         _recent[item.Id] = DateTime.UtcNow;
         try
         {
             await _bridge.WarmAsync(plugin.Configuration, new[] { new WarmItem(id, fraction) }, true, CancellationToken.None).ConfigureAwait(false);
+            await _seekIndex.EnsureAsync(item.Id, BridgeManager.StreamLink(plugin.Configuration, item)).ConfigureAwait(false);
         }
         catch (Exception ex) when (ex is InvalidOperationException || ex is HttpRequestException || ex is TaskCanceledException)
         {
@@ -122,7 +130,7 @@ public sealed class InstantStartService : BackgroundService
         var ranked = new List<(int Rank, DateTime When, double? Fraction, string Id)>();
         foreach (var item in _library.Items(plugin.GetNativeRoot()))
         {
-            var id = _bridge.StreamId(plugin.Configuration, item.Path);
+            var id = BridgeManager.StreamId(plugin.Configuration, item);
             if (id is null)
             {
                 continue;

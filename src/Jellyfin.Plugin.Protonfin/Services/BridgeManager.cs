@@ -1,11 +1,13 @@
 using System.ComponentModel;
 using System.Diagnostics;
+using System.Net;
 using System.Net.Http.Headers;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
 using Jellyfin.Plugin.Protonfin.Configuration;
 using MediaBrowser.Common.Configuration;
+using MediaBrowser.Controller.Entities;
 using Microsoft.Extensions.Logging;
 
 namespace Jellyfin.Plugin.Protonfin.Services;
@@ -217,30 +219,55 @@ public sealed class BridgeManager : IDisposable
     public Task<JsonElement> WarmAsync(PluginConfiguration config, IReadOnlyList<WarmItem> items, bool urgent, CancellationToken cancellationToken)
         => SendAsync<JsonElement>(config, HttpMethod.Post, "/warm", cancellationToken, new { items, urgent });
 
-    /// <summary>The Proton Drive id inside a streaming entry, or null if the file is not one of ours.</summary>
-    public string? StreamId(PluginConfiguration config, string? path)
+    /// <summary>The link of a streaming entry, or null if the item is not one of ours.</summary>
+    public static string? StreamLink(PluginConfiguration config, BaseItem item)
     {
-        if (path is null || !path.EndsWith(".strm", StringComparison.OrdinalIgnoreCase))
+        if (item.Path is null || !item.Path.EndsWith(".strm", StringComparison.OrdinalIgnoreCase))
         {
             return null;
         }
 
-        try
+        // Jellyfin remembers the link once it has looked at the file.
+        var prefix = BaseUrl(config) + "/s/";
+        var url = item.ShortcutPath;
+        if (url?.StartsWith(prefix, StringComparison.Ordinal) != true)
         {
-            var url = File.ReadAllText(path).Trim();
-            var prefix = BaseUrl(config) + "/s/";
-            if (!url.StartsWith(prefix, StringComparison.Ordinal))
+            try
+            {
+                url = File.ReadAllText(item.Path).Trim();
+            }
+            catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException)
             {
                 return null;
             }
+        }
 
-            var parts = url[prefix.Length..].Split('/');
-            return parts.Length >= 3 ? Uri.UnescapeDataString(parts[1]) : null;
-        }
-        catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException)
+        return url.StartsWith(prefix, StringComparison.Ordinal) ? url : null;
+    }
+
+    /// <summary>The Proton Drive id inside a streaming entry, or null if the item is not one of ours.</summary>
+    public static string? StreamId(PluginConfiguration config, BaseItem item)
+    {
+        var parts = StreamLink(config, item)?[(BaseUrl(config).Length + "/s/".Length)..].Split('/');
+        return parts?.Length >= 3 ? Uri.UnescapeDataString(parts[1]) : null;
+    }
+
+    /// <summary>Reads a piece of a file for the plugin itself, behind everything players ask for.</summary>
+    public async Task<ReadOnlyMemory<byte>> ReadRangeAsync(string url, long offset, int length, CancellationToken cancellationToken)
+    {
+        using var request = new HttpRequestMessage(HttpMethod.Get, url);
+        request.Headers.Range = new RangeHeaderValue(offset, offset + length - 1);
+        request.Headers.Add("X-Protonfin-Background", "1");
+        using var response = await _http.SendAsync(request, cancellationToken).ConfigureAwait(false);
+        if (response.StatusCode == HttpStatusCode.RequestedRangeNotSatisfiable)
         {
-            return null;
+            return ReadOnlyMemory<byte>.Empty;
         }
+
+        response.EnsureSuccessStatusCode();
+        return response.StatusCode == HttpStatusCode.PartialContent
+            ? await response.Content.ReadAsByteArrayAsync(cancellationToken).ConfigureAwait(false)
+            : throw new HttpRequestException("The bridge ignored the requested range.");
     }
 
     public async Task DownloadAsync(string url, string target, CancellationToken cancellationToken)

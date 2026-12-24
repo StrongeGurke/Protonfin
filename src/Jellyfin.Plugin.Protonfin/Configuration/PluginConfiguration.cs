@@ -80,6 +80,8 @@ public class PluginConfiguration : BasePluginConfiguration
 
     public bool AutoUpdate { get; set; } = true;
 
+    public bool ProtectRemovals { get; set; } = true;
+
     public bool StreamEnabled { get; set; }
 
     public string RclonePath { get; set; } = "rclone";

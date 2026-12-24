@@ -84,6 +84,23 @@ describe('ranges', () => {
     });
 });
 
+describe('background reads', () => {
+    test('the plugin reading an index is not shown as somebody watching', async () => {
+        const auth = { authorization: `Bearer ${TOKEN}` };
+        await Bun.write(path.join(root, 'indexed.mkv'), data);
+        const other = Buffer.from('indexed.mkv').toString('base64url');
+        const names = async () => {
+            const stats = await (await fetch(`${base}/stats`, { headers: auth })).json();
+            return stats.streams.map((stream: { name: string }) => stream.name);
+        };
+        const headers = { range: 'bytes=10-200', 'x-protonfin-background': '1' };
+        expect(await bytes(await fetch(link(other), { headers }))).toEqual(data.slice(10, 201));
+        expect(await names()).not.toContain('indexed.mkv');
+        await bytes(await fetch(link(other)));
+        expect(await names()).toContain('indexed.mkv');
+    });
+});
+
 describe('access', () => {
     test('a wrong signature is refused', async () => {
         expect((await fetch(link(id, sign(KEY, 'other')))).status).toBe(403);

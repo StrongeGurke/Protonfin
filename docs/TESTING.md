@@ -2,7 +2,12 @@
 
 ## Unit style checks
 
-The code is built for two Jellyfin generations in CI on every push (`.github/workflows/build.yml`).
+```
+dotnet test tests/Unit
+cd bridge && bun test
+```
+
+`tests/Unit` covers the Matroska index reader (including damaged files) and library updates against a fake Drive. CI builds both Jellyfin generations and runs these tests and the Native mode end to end test on every push (`.github/workflows/build.yml`).
 
 ## End to end tests
 

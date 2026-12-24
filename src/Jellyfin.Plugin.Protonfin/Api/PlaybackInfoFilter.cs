@@ -9,28 +9,47 @@ namespace Jellyfin.Plugin.Protonfin.Api;
 /// The bridge only listens on the server itself, so players must not be told to open its links
 /// directly. Jellyfin then relays the stream, still without transcoding.
 /// </summary>
-public sealed class PlaybackInfoFilter : IResultFilter
+public sealed class PlaybackInfoFilter : IAsyncResultFilter
 {
-    public void OnResultExecuting(ResultExecutingContext context)
-    {
-        var config = Plugin.Instance?.Configuration;
-        if (config is null || !config.NativeEnabled || context.Result is not ObjectResult { Value: PlaybackInfoResponse response })
-        {
-            return;
-        }
+    /// <summary>Longer than reading an index usually takes, shorter than anybody would notice.</summary>
+    private static readonly TimeSpan Patience = TimeSpan.FromSeconds(2);
 
-        var prefix = BridgeManager.BaseUrl(config) + "/s/";
-        foreach (var source in response.MediaSources)
-        {
-            if (source.Path is not null && source.Path.StartsWith(prefix, StringComparison.Ordinal))
-            {
-                source.SupportsDirectPlay = false;
-                source.IsRemote = false;
-            }
-        }
+    private readonly SeekIndexService _seekIndex;
+
+    public PlaybackInfoFilter(SeekIndexService seekIndex)
+    {
+        _seekIndex = seekIndex;
     }
 
-    public void OnResultExecuted(ResultExecutedContext context)
+    public async Task OnResultExecutionAsync(ResultExecutingContext context, ResultExecutionDelegate next)
     {
+        if (Plugin.Instance?.Configuration is { NativeEnabled: true } config && context.Result is ObjectResult { Value: PlaybackInfoResponse response })
+        {
+            var prefix = BridgeManager.BaseUrl(config) + "/s/";
+            var indexes = new List<Task>();
+            foreach (var source in response.MediaSources)
+            {
+                if (source.Path is null || !source.Path.StartsWith(prefix, StringComparison.Ordinal))
+                {
+                    continue;
+                }
+
+                source.SupportsDirectPlay = false;
+                source.IsRemote = false;
+
+                // Jellyfin needs the index only when it repackages the video for this player.
+                if (source.TranscodingUrl is not null && Guid.TryParse(source.Id, out var id))
+                {
+                    indexes.Add(_seekIndex.EnsureAsync(id, source.Path));
+                }
+            }
+
+            if (indexes.Count > 0)
+            {
+                await Task.WhenAny(Task.WhenAll(indexes), Task.Delay(Patience, context.HttpContext.RequestAborted)).ConfigureAwait(false);
+            }
+        }
+
+        await next().ConfigureAwait(false);
     }
 }

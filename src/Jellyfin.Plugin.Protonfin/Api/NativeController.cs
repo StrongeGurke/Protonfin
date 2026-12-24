@@ -71,14 +71,16 @@ public class NativeController : ControllerBase
             canInstall = BridgeInstaller.CanInstall,
             installing = _installer.IsRunning,
             mediaInfo = _library.MediaInfo,
-            items = _library.Items(plugin.GetNativeRoot()).Count,
+            items = _library.Count(plugin.GetNativeRoot()),
             updating = _coordinator.IsRunning,
             lastUpdate = report is null ? null : new
             {
                 finishedAt = report.FinishedAt,
                 added = report.Downloaded,
                 unchanged = report.Skipped,
+                replaced = report.Replaced,
                 removed = report.Deleted,
+                heldBack = report.HeldBack,
                 failed = report.Failed,
                 errors = report.Errors,
                 warnings = report.Warnings,
@@ -154,6 +156,19 @@ public class NativeController : ControllerBase
 
         _ = Task.Run(() => _coordinator.RunAsync(null, CancellationToken.None));
         return Accepted(new { message = "Library update started." });
+    }
+
+    /// <summary>Removes entries that were kept because unusually many went missing at once.</summary>
+    [HttpPost("RemoveHeld")]
+    public ActionResult<object> RemoveHeld()
+    {
+        if (_coordinator.IsRunning)
+        {
+            return Conflict(new { message = "An update is already running." });
+        }
+
+        _coordinator.ConfirmRemovals();
+        return Update();
     }
 
     [HttpPost("InstallBridge")]

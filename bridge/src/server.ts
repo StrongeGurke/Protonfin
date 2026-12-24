@@ -101,7 +101,9 @@ export function startServer(backend: Backend, options: ServerOptions) {
         if (request.method === 'HEAD' || info.size === 0) {
             return new Response(null, { status, headers });
         }
-        return new Response(await store.open(id, info, start, end), { status, headers });
+        // The plugin reads the index of films itself. That is not somebody watching.
+        const background = request.headers.has('x-protonfin-background');
+        return new Response(await store.open(id, info, start, end, background), { status, headers });
     }
 
     async function control(request: Request, url: URL): Promise<Response> {

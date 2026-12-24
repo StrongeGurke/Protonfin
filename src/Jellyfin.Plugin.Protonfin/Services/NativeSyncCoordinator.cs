@@ -27,6 +27,11 @@ public sealed class NativeSyncCoordinator
 
     public SyncReport? LastReport { get; private set; }
 
+    private volatile bool _removeNow;
+
+    /// <summary>The next update removes what was held back.</summary>
+    public void ConfirmRemovals() => _removeNow = true;
+
     public async Task<SyncReport?> RunAsync(IProgress<double>? progress, CancellationToken cancellationToken)
     {
         var plugin = Plugin.Instance;
@@ -49,12 +54,18 @@ public sealed class NativeSyncCoordinator
                 return Failed("Not signed in to Proton. Sign in on the Protonfin page.");
             }
 
-            var sync = new NativeSync(config, _bridge, new ManifestStore(plugin.DataFolderPath), plugin.GetNativeRoot(), line => _logger.LogInformation("Protonfin: {Message}", line));
+            var removeNow = _removeNow;
+            var sync = new NativeSync(config, new BridgeSource(_bridge, config), new ManifestStore(plugin.DataFolderPath), plugin.GetNativeRoot(), line => _logger.LogInformation("Protonfin: {Message}", line), removeNow);
             var report = await sync.RunAsync(progress, cancellationToken).ConfigureAwait(false);
             LastReport = report;
-            _logger.LogInformation("Protonfin library update: {Added} added, {Deleted} removed, {Failed} failed", report.Downloaded, report.Deleted, report.Failed);
+            if (!report.Cancelled && report.Failed == 0)
+            {
+                _removeNow = false;
+            }
 
-            if (!report.Cancelled && config.RefreshLibrariesAfterSync && (report.Downloaded > 0 || report.Deleted > 0))
+            _logger.LogInformation("Protonfin library update: {Added} added, {Replaced} replaced, {Deleted} removed, {Failed} failed", report.Downloaded, report.Replaced, report.Deleted, report.Failed);
+
+            if (!report.Cancelled && config.RefreshLibrariesAfterSync && report.ChangedPaths.Count > 0)
             {
                 // A few files are looked at directly, which is much faster than scanning everything.
                 if (report.ChangedPaths.Count <= MaxTargetedPaths)
@@ -70,7 +81,7 @@ public sealed class NativeSyncCoordinator
                 }
             }
 
-            if (report.Downloaded > 0)
+            if (report.Downloaded > 0 || report.Replaced > 0)
             {
                 _instantStart.Refresh();
             }

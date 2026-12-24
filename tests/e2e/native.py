@@ -334,6 +334,48 @@ def main():
             return f"HLS segment from the middle: {len(segment)} bytes"
         check("Transcoding reads from the cloud stream", transcode)
 
+        def seek_index():
+            item = movie("Long Film")
+            film = "/remote/Movies/Long: Film (2021)/Long Film (2021).mkv"
+            probe = sh(["docker", "exec", env.container, "/usr/lib/jellyfin-ffmpeg/ffprobe", "-v", "error", "-select_streams", "v:0",
+                        "-skip_frame", "nokey", "-show_entries", "frame=pts_time", "-of", "csv=p=0", film], check_rc=True)
+            keyframes = [float(line.strip(",")) for line in probe.stdout.split()]
+            code, _, body = env.api.request("GET", f"/Videos/{item['Id']}/main.m3u8?mediaSourceId={item['Id']}&VideoCodec=copy&AudioCodec=copy"
+                                            "&SegmentContainer=ts&PlaySessionId=seek&DeviceId=e2e", timeout=60)
+            assert code == 200, code
+            at, cuts = 0.0, []
+            for line in body.decode().splitlines():
+                if line.startswith("#EXTINF:"):
+                    at += float(line[8:].split(",")[0])
+                    cuts.append(at)
+            assert len(cuts) > 3, cuts
+            off = [c for c in cuts[:-1] if min(abs(c - k) for k in keyframes) > 0.002]
+            assert not off, f"segments start between key frames at {off[:5]}, key frames {keyframes[:5]}"
+            return f"{len(cuts)} segments, each starts at one of {len(keyframes)} key frames"
+        check("Skipping is exact when a film is repackaged", seek_index)
+
+        def downloads():
+            item = movie("Long Film")
+            original = source_file("Long: Film (2021)").read_bytes()
+            path = f"/Items/{item['Id']}/Download"
+            code, headers, body = env.api.request("GET", path, timeout=120)
+            headers = {k.lower(): v for k, v in headers.items()}
+            assert code == 200 and digest(body) == digest(original), f"{code}, {len(body)} bytes"
+            assert "Long Film (2021).mkv" in headers.get("content-disposition", ""), headers.get("content-disposition")
+            code, _, part = env.api.request("GET", path, headers={"Range": "bytes=5000-5999"}, timeout=120)
+            assert code == 206 and part == original[5000:6000], f"resuming: {code}"
+            assert Api(env.api.base).request("GET", path, auth=False)[0] == 401, "a download without login"
+            guest = env.api.json("POST", "/Users/New", {"Name": "guest", "Password": env.admin_pw})
+            policy = dict(guest["Policy"], EnableAllFolders=False, EnabledFolders=[], EnableContentDownloading=True)
+            code, _, _ = env.api.request("POST", f"/Users/{guest['Id']}/Policy", policy)
+            assert code == 204, code
+            other = Api(env.api.base)
+            other.token = other.json("POST", "/Users/AuthenticateByName", {"Username": "guest", "Pw": env.admin_pw})["AccessToken"]
+            code, _, body = other.request("GET", path)
+            assert code in (401, 403, 404), f"a user without the library got {code}, {len(body)} bytes"
+            return "the film instead of the link, resumable, only for users who may see it"
+        check("Downloads give the film", downloads)
+
         def recovery():
             dexec("sh", "-c", "for p in /proc/[0-9]*; do grep -q '^protonfin-bridg' $p/comm 2>/dev/null && kill -9 ${p#/proc/}; done")
             wait_for(lambda: (lambda s: s.get("running") and s.get("signedIn"))(status()), 90, 3, "the restart")

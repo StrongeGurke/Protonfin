@@ -77,14 +77,20 @@ export class ChunkStore {
     }
 
     /** Streams the inclusive byte range of a file. The first block is loaded before this resolves. */
-    async open(id: string, info: FileInfo, start: number, end: number): Promise<ReadableStream<Uint8Array>> {
+    async open(
+        id: string,
+        info: FileInfo,
+        start: number,
+        end: number,
+        background = false,
+    ): Promise<ReadableStream<Uint8Array>> {
         const abort = new AbortController();
         let position = start;
-        let first: Uint8Array | null = await this.slice(id, info, position, end, abort.signal);
-        const playing = this.track(id, info, start);
+        let first: Uint8Array | null = await this.slice(id, info, position, end, !background, abort.signal);
+        const playing = background ? null : this.track(id, info, start);
         let done = false;
         const finish = () => {
-            if (!done) {
+            if (!done && playing) {
                 done = true;
                 playing.requests--;
                 playing.seen = Date.now();
@@ -95,10 +101,12 @@ export class ChunkStore {
             {
                 pull: async (controller) => {
                     try {
-                        const data = first ?? (await this.slice(id, info, position, end, abort.signal));
+                        const data = first ?? (await this.slice(id, info, position, end, !background, abort.signal));
                         first = null;
                         position += data.length;
-                        this.count(playing, position, data.length);
+                        if (playing) {
+                            this.count(playing, position, data.length);
+                        }
                         controller.enqueue(data);
                         if (position > end) {
                             finish();
@@ -254,10 +262,11 @@ export class ChunkStore {
         info: FileInfo,
         position: number,
         end: number,
+        urgent: boolean,
         signal: AbortSignal,
     ): Promise<Uint8Array> {
         const index = Math.floor(position / this.chunkSize);
-        const wanted = this.chunk(id, info, index, true, signal);
+        const wanted = this.chunk(id, info, index, urgent, signal);
 
         const lastIndex = Math.floor((info.size - 1) / this.chunkSize);
         // Only read ahead for requests that continue past this block, not for short probes.

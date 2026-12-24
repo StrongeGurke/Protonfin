@@ -17,6 +17,7 @@ public class PluginServiceRegistrator : IPluginServiceRegistrator
         serviceCollection.AddSingleton<BridgeManager>();
         serviceCollection.AddSingleton<NativeSyncCoordinator>();
         serviceCollection.AddSingleton<BridgeInstaller>();
+        serviceCollection.AddSingleton<SeekIndexService>();
         serviceCollection.AddSingleton<NativeLibrary>();
         serviceCollection.AddSingleton<LibrarySetup>();
         serviceCollection.AddSingleton<LibraryMigration>();
@@ -26,9 +27,10 @@ public class PluginServiceRegistrator : IPluginServiceRegistrator
         serviceCollection.AddHostedService<PlaybackWarmupService>();
         serviceCollection.AddHostedService<MediaInfoHostedService>();
         serviceCollection.AddHostedService<BridgeHostedService>();
-        serviceCollection.Configure<MvcOptions>(options => {
+        serviceCollection.Configure<MvcOptions>(options =>
+        {
             options.Filters.Add<PlaybackInfoFilter>();
-            options.Filters.Add<AudioStreamFilter>();
+            options.Filters.Add<StreamFileFilter>();
             options.Filters.Add<BrowseWarmFilter>();
         });
         serviceCollection.AddHostedService<MountHostedService>();

@@ -38,6 +38,12 @@ public sealed class SyncReport
 
     public int Deleted { get; set; }
 
+    /// <summary>Videos that were exchanged for another file under the same name.</summary>
+    public int Replaced { get; set; }
+
+    /// <summary>Entries that are missing in Proton Drive but kept for now.</summary>
+    public int HeldBack { get; set; }
+
     public long BytesDownloaded { get; set; }
 
     public List<string> Errors { get; set; } = new();
@@ -56,4 +62,8 @@ public sealed class ManifestEntry
     public string? Stamp { get; set; }
 
     public string? Sha1 { get; set; }
+
+    /// <summary>Date and size of the video behind a streaming entry.</summary>
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public string? Revision { get; set; }
 }

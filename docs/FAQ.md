@@ -10,6 +10,10 @@
 
 **I used an rclone mount before. Do I lose my watch history?** No. Add the streaming folder to the library, wait for the scan, then use **Switching from a mounted or downloaded folder** on the Start tab. Preview first. Afterwards remove the old folder from the library.
 
+**Many entries "went missing" and were kept. What now?** Protonfin waits 6 hours before it removes more than 30 % of a folder at once. If you deleted them on purpose, click **Remove them now** on the plugin page.
+
+**Is skipping exact?** For MKV files yes, as soon as their index has been read, which happens after an update or when you open a film's page. Other formats behave as before.
+
 **Does music work?** Yes. Audio files are streamed like videos.
 
 **Can Proton block me?** The bridge uses Proton's own SDK and identifies itself honestly, but third-party use is only supported for personal, non-commercial projects, and Proton can change its rules. Follow Proton's terms.

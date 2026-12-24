@@ -2,6 +2,19 @@
 
 All notable changes to this project are documented here.
 
+## [1.2.0]
+
+Exact skipping, real downloads and safer updates.
+
+- **Skipping lands where you want it.** Browsers and some TVs get MKV films repackaged by Jellyfin. For cloud files Jellyfin used to guess where a segment may start. Protonfin now reads the key frame index of each film (usually less than a megabyte) and hands it to Jellyfin, as if the file were local. Films that are already in your library are indexed in the background.
+- **Downloads give you the film.** "Download" in Jellyfin used to hand out the tiny `.strm` file. It is now the original file, resumable, with its real name and only for users who may see it.
+- **Protection against mass removals.** When more than 30 % of a folder goes missing at once, the entries stay for 6 hours, in case Proton Drive only had a hiccup. One click removes them right away.
+- **Replaced videos are noticed.** Upload a better version under the same name and Jellyfin reads its duration, resolution and tracks again.
+- **Faster updates.** Folders are listed and media info is read in parallel, with room left for whoever is watching.
+- Library files are written in one step, so an interrupted update never leaves half a file behind.
+- The plugin page no longer loads the whole library from the database every few seconds.
+- If the helper is interrupted in the middle of a relayed file, players notice and continue instead of taking the rest for the end.
+
 ## [1.1.0]
 
 Faster to start, and it keeps itself up to date.
