@@ -57,4 +57,4 @@ Background work around this: `ChangeWatcherService` polls the bridge's change co
 
 ## Releases
 
-Pushing a tag `vX.Y.Z` publishes a release and commits the new `manifest.json` to `main`, which offers the update to every installed server. Do not edit `manifest.json` by hand. Before tagging, add the `CHANGELOG.md` section, which becomes the release notes, and raise the default version in `Jellyfin.Plugin.Protonfin.csproj` and `bridge/build.sh`.
+A new `PluginBaseVersion` in `Jellyfin.Plugin.Protonfin.csproj` is released as soon as it reaches `main`: the workflow tests, builds, creates the tag and release, and commits the new `manifest.json`, which offers the update to every installed server. So raise the version only when it should ship. The same change needs a `## [x.y.z]` section in `CHANGELOG.md`, which becomes the release notes (the workflow fails without it), and the default version in `bridge/build.sh`. Merges that keep the version release nothing. Do not edit `manifest.json` by hand and do not push tags.

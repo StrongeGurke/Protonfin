@@ -1,15 +1,32 @@
 name: Release
 
+# A new version in the project file is released as soon as it reaches main. A pushed tag works too.
 on:
   push:
+    branches: [main]
     tags: ["v*"]
 
 permissions:
   contents: read
 
+concurrency:
+  group: release
+
 jobs:
+  version:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      value: ${{ steps.version.outputs.value }}
+      release: ${{ steps.version.outputs.release }}
+    steps:
+      - uses: actions/checkout@v7
+      - name: Is there a new version?
+        id: version
+        run: bash tools/release-version.sh >> "$GITHUB_OUTPUT"
+
   build:
-    needs: bridge
+    needs: [version, bridge]
     runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:
@@ -26,9 +43,9 @@ jobs:
       - uses: actions/setup-dotnet@v6
         with:
           dotnet-version: ${{ matrix.dotnet }}
-      - name: Read version
-        id: version
-        run: echo "value=${GITHUB_REF_NAME#v}" >> "$GITHUB_OUTPUT"
+      - name: Unit tests
+        if: matrix.abi == '12'
+        run: dotnet test tests/Unit
       - uses: actions/download-artifact@v8
         with:
           name: dist-bridge
@@ -37,15 +54,17 @@ jobs:
         run: |
           x64=$(sha256sum bridge-dist/protonfin-bridge-linux-x64-baseline | cut -d' ' -f1)
           arm64=$(sha256sum bridge-dist/protonfin-bridge-linux-arm64 | cut -d' ' -f1)
-          dotnet publish src/Jellyfin.Plugin.Protonfin -c Release -p:JellyfinAbi=${{ matrix.abi }} -p:PluginBaseVersion=${{ steps.version.outputs.value }} -p:BridgeSha256X64="$x64" -p:BridgeSha256Arm64="$arm64" -o publish
+          dotnet publish src/Jellyfin.Plugin.Protonfin -c Release -p:JellyfinAbi=${{ matrix.abi }} -p:PluginBaseVersion=${{ needs.version.outputs.value }} -p:BridgeSha256X64="$x64" -p:BridgeSha256Arm64="$arm64" -o publish
       - name: Package
-        run: python3 tools/package.py build --abi "${{ matrix.abi }}" --publish-dir publish --version "${{ steps.version.outputs.value }}" --out dist --changelog "Release ${{ steps.version.outputs.value }}"
+        run: python3 tools/package.py build --abi "${{ matrix.abi }}" --publish-dir publish --version "${{ needs.version.outputs.value }}" --out dist --changelog "Release ${{ needs.version.outputs.value }}"
       - uses: actions/upload-artifact@v7
         with:
           name: dist-${{ matrix.abi }}
           path: dist/*
 
   bridge:
+    needs: version
+    if: needs.version.outputs.release == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -53,21 +72,38 @@ jobs:
       - uses: oven-sh/setup-bun@v2
         with:
           bun-version: "1.4.5"
+      - name: Test stream server
+        run: cd bridge && bun test
       - name: Build bridge
-        run: PROTONFIN_VERSION="${GITHUB_REF_NAME#v}" OUT_DIR="$PWD/dist" bridge/build.sh bun-linux-x64-baseline bun-linux-arm64
+        run: PROTONFIN_VERSION="${{ needs.version.outputs.value }}" OUT_DIR="$PWD/dist" bridge/build.sh bun-linux-x64-baseline bun-linux-arm64
       - uses: actions/upload-artifact@v7
         with:
           name: dist-bridge
           path: dist/*
 
+  native:
+    needs: version
+    if: needs.version.outputs.release == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      matrix:
+        abi: ["10.11", "12"]
+    steps:
+      - uses: actions/checkout@v7
+      - name: Native mode end to end
+        run: python3 tests/e2e/native.py --abi "${{ matrix.abi }}"
+
   release:
-    needs: [build, bridge]
+    needs: [version, build, bridge, native]
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
       contents: write
       id-token: write
       attestations: write
+    env:
+      VERSION: ${{ needs.version.outputs.value }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -88,15 +124,16 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          awk -v v="## [${GITHUB_REF_NAME#v}]" 'index($0, v) == 1 {found=1; next} found && /^## \[/ {exit} found' CHANGELOG.md > notes.md
+          awk -v v="## [$VERSION]" 'index($0, v) == 1 {found=1; next} found && /^## \[/ {exit} found' CHANGELOG.md > notes.md
           test -s notes.md || echo "See CHANGELOG.md." > notes.md
-          gh release create "$GITHUB_REF_NAME" dist/*.zip dist/protonfin-bridge-* dist/LICENSE.proton-drive-sdk.md dist/SHA256SUMS.txt --repo "$GITHUB_REPOSITORY" --title "$GITHUB_REF_NAME" --notes-file notes.md
+          # Also creates the tag if there is none yet.
+          gh release create "v$VERSION" --target "$GITHUB_SHA" dist/*.zip dist/protonfin-bridge-* dist/LICENSE.proton-drive-sdk.md dist/SHA256SUMS.txt --repo "$GITHUB_REPOSITORY" --title "v$VERSION" --notes-file notes.md
       - name: Update plugin repository manifest
         run: |
           python3 tools/package.py manifest --manifest manifest.json dist/*.zip.json
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add manifest.json
-          git commit -m "Update plugin manifest for $GITHUB_REF_NAME"
+          git commit -m "Update plugin manifest for v$VERSION"
           git pull --rebase origin main
           git push origin HEAD:main

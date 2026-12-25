@@ -32,8 +32,9 @@ See [docs/TESTING.md](docs/TESTING.md) for the isolated end to end test.
 
 ## Releasing (maintainers)
 
-1. Update `CHANGELOG.md`.
-2. Create and push a tag named `vMAJOR.MINOR.PATCH`, for example `v0.1.1`.
-3. The release workflow builds the bridge and both ABIs, pins the bridge checksums into the plugin, publishes a GitHub release, and updates `manifest.json`, which is what Jellyfin's plugin repository reads.
+1. In one pull request, update `CHANGELOG.md` (a `## [x.y.z]` section) and `PluginBaseVersion` in the project file (and the default version in `bridge/build.sh`).
+2. Merge it. The release workflow sees the new version, tests and builds the bridge and both ABIs, pins the bridge checksums into the plugin, creates the tag and the release, and updates `manifest.json`, which is what Jellyfin's plugin repository reads.
+
+Merges that keep the version release nothing. Pushing a tag `vMAJOR.MINOR.PATCH` also starts a release.
 
 Each release produces two plugin versions: `MAJOR.MINOR.PATCH.0` for Jellyfin 10.11 and `MAJOR.MINOR.PATCH.1` for Jellyfin 12. The Jellyfin 12 build always has the higher number so servers upgrading from 10.11 to 12 are offered the correct build.
