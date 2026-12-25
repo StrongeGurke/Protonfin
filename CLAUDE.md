@@ -18,9 +18,9 @@ dotnet test tests/Unit
 dotnet test tests/Unit --filter "FullyQualifiedName~MatroskaIndexTests"
 
 # Bridge tests, all, one file or one test name; no install step needed
-cd bridge && bun test
-cd bridge && bun test test/pool.test.ts
-cd bridge && bun test -t "part of a test name"
+(cd bridge && bun test)
+(cd bridge && bun test test/pool.test.ts)
+(cd bridge && bun test -t "part of a test name")
 
 # Real bridge binary: fetches the pinned Proton Drive SDK into bridge/.sdk, output in bridge/dist
 bridge/build.sh bun-linux-x64-baseline
