@@ -3,6 +3,22 @@
     "guid": "c0ad8f38-0b15-459c-a423-acf8763534ce",
     "versions": [
       {
+        "version": "1.3.0.1",
+        "changelog": "Release 1.3.0",
+        "targetAbi": "12.0.0.0",
+        "sourceUrl": "https://github.com/StrongeGurke/Protonfin/releases/download/v1.3.0/protonfin_1.3.0.1_jellyfin-12.zip",
+        "checksum": "751d1468c3ae72c645852fe70166b446",
+        "timestamp": "2026-12-25T12:59:01Z"
+      },
+      {
+        "version": "1.3.0.0",
+        "changelog": "Release 1.3.0",
+        "targetAbi": "10.11.0.0",
+        "sourceUrl": "https://github.com/StrongeGurke/Protonfin/releases/download/v1.3.0/protonfin_1.3.0.0_jellyfin-10.11.zip",
+        "checksum": "649fb5e05581c14c9f639ba526228353",
+        "timestamp": "2026-12-25T12:58:57Z"
+      },
+      {
         "version": "1.2.0.1",
         "changelog": "Release 1.2.0",
         "targetAbi": "12.0.0.0",
