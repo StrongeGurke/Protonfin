@@ -2,6 +2,15 @@
 
 All notable changes to this project are documented here.
 
+## [1.3.0]
+
+Quieter when nobody is watching.
+
+- **Only your library counts.** Uploads elsewhere in Proton Drive, such as backups, no longer start a library update. Until now every change in the account did.
+- **No needless updates.** While Proton Drive is followed and reports no change, the hourly update is skipped. A full check still runs every 6 hours, and **Update now** always runs.
+- **Memory is given back.** After 10 minutes without playback the helper empties its memory cache. Starts stay fast because of the disk cache.
+- **New settings** under Settings, Resource use: when memory is freed, how often a full check runs, and how many new files are inspected at the same time. The defaults are the recommended values.
+
 ## [1.2.0]
 
 Exact skipping, real downloads and safer updates.

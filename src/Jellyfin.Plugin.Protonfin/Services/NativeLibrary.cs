@@ -75,8 +75,8 @@ public sealed class NativeLibrary
             _done = 0;
             _failed = 0;
 
-            // Two at a time leaves the bridge free download slots for whoever is watching.
-            var parallel = new ParallelOptions { MaxDegreeOfParallelism = 2, CancellationToken = cancellationToken };
+            // Few at a time leaves the bridge free download slots for whoever is watching.
+            var parallel = new ParallelOptions { MaxDegreeOfParallelism = Math.Clamp(Plugin.Instance!.Configuration.MediaInfoParallel, 1, 4), CancellationToken = cancellationToken };
             await Parallel.ForEachAsync(missing, parallel, async (item, token) =>
             {
                 try

@@ -426,6 +426,18 @@ def main():
                 data = env.api.json("GET", f"/Items?userId={env.user_id}&Recursive=true&IncludeItemTypes=Movie&Fields=Path")["Items"]
                 return any("New Arrival" in i["Path"] and i.get("RunTimeTicks", 0) > 0 for i in data)
             wait_for(timed, 180, 3, "its duration")
+            finished = update()["finishedAt"]
+            task = next(t for t in env.api.json("GET", "/ScheduledTasks") if t["Key"] == "ProtonfinNativeSync")
+
+            def run_task():
+                env.api.request("POST", f"/ScheduledTasks/Running/{task['Id']}")
+                time.sleep(4)
+                return status()["lastUpdate"]["finishedAt"]
+            # The hourly task has nothing to do while no change was reported.
+            assert run_task() == finished, "an update without changes was not skipped"
+            set_config(env, FullCheckHours=0)
+            assert run_task() != finished, "the update must run when skipping is switched off"
+            set_config(env, FullCheckHours=6)
             shutil.rmtree(folder)
             wait_for(lambda: not any("New Arrival" in i["Path"] for i in movies().values()), 240, 3, "the removal")
             set_config(env, AutoUpdate=False)

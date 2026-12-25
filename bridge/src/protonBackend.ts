@@ -9,6 +9,7 @@ import { DriveEventType, type NodeEntity, NodeType } from '@protontech/drive-sdk
 import { getName, PathType } from '../cli';
 import { init } from '../init';
 import { type Backend, BadRequestError, type Entry, type FileInfo, type LoginState, NotFoundError } from './backend';
+import { ChangeFilter } from './changeFilter';
 import { ReaderPool } from './pool';
 
 declare const APP_VERSION: string;
@@ -28,6 +29,7 @@ export class ProtonBackend implements Backend {
     private login: LoginState = { state: 'idle', url: null, message: null };
     private watch: { dispose(): void } | null = null;
     private changed = 0;
+    private readonly filter = new ChangeFilter();
 
     // The SDK allows five downloads at a time, and every idle reader keeps one of them.
     private readonly readers = new ReaderPool<Reader>(5);
@@ -61,7 +63,11 @@ export class ProtonBackend implements Backend {
             const root = await this.session.sdk.getMyFilesRootFolder();
             this.watch = await this.session.sdk.subscribeToTreeEvents(root.treeEventScopeId, async (event) => {
                 // A fast forward only records where to continue from.
-                if (event.type !== DriveEventType.FastForward) {
+                if (event.type === DriveEventType.FastForward) {
+                    return;
+                }
+                const node = 'nodeUid' in event ? event : null;
+                if (!node || this.filter.concerns(node.nodeUid, node.parentNodeUid)) {
                     this.changed++;
                 }
             });
@@ -110,20 +116,27 @@ export class ProtonBackend implements Backend {
         this.readers.clear();
         this.watch?.dispose();
         this.watch = null;
+        this.filter.clear();
         await this.session.auth.logout();
         await this.session.clearCaches();
         this.login = { state: 'idle', url: null, message: null };
     }
 
-    async list(target: { path: string } | { id: string }): Promise<Entry[]> {
+    async list(target: { path: string } | { id: string }, follow = false): Promise<Entry[]> {
         const folder =
             'id' in target
                 ? target.id
                 : await this.session.paths.getNode(target.path, [PathType.MyFiles, PathType.Devices, PathType.SharedWithMe]);
+        if (follow) {
+            this.filter.follow(typeof folder === 'string' ? folder : folder.uid);
+        }
         const entries: Entry[] = [];
         for await (const node of this.session.sdk.iterateFolderChildren(folder)) {
             const entry = toEntry(node);
             if (entry) {
+                if (follow) {
+                    this.filter.contains(entry.id);
+                }
                 entries.push(entry);
             }
         }
@@ -171,6 +184,11 @@ export class ProtonBackend implements Backend {
                 `This file cannot be streamed, upload it again: ${error instanceof Error ? error.message : error}`,
             );
         }
+    }
+
+    /** Only called while no block is being read. */
+    idle() {
+        this.readers.clear();
     }
 
     async dispose() {

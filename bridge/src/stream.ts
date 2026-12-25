@@ -11,6 +11,8 @@ export interface StreamOptions {
     retries: number;
     chunkSize?: number;
     disk?: DiskCache | null;
+    /** The memory cache is emptied after this long without use. 0 keeps it. */
+    idleMs?: number;
 }
 
 /** A file to prepare before anybody asks for it. */
@@ -66,6 +68,8 @@ export class ChunkStore {
     private backgroundWarm: WarmItem[] = [];
     private warming = false;
     private warmed = 0;
+    private used = 0;
+    private idleTimer: ReturnType<typeof setTimeout> | null = null;
     /** How far the current background list has been worked through. */
     private position = 0;
 
@@ -153,6 +157,32 @@ export class ChunkStore {
 
     get warmState() {
         return { pending: this.urgentWarm.length + this.backgroundWarm.length, done: this.warmed };
+    }
+
+    get memoryBytes(): number {
+        return this.cachedBytes;
+    }
+
+    /** One timer while something is cached and none otherwise, so an idle bridge really sleeps. */
+    private armIdle(delay: number): void {
+        if (this.idleTimer || delay <= 0) {
+            return;
+        }
+        this.idleTimer = setTimeout(() => {
+            this.idleTimer = null;
+            const idleMs = this.options.idleMs ?? 0;
+            const left = this.used + idleMs - Date.now();
+            if (left > 0 || this.pending.size > 0 || this.active().length > 0) {
+                // A paused player still holds its request open.
+                this.armIdle(Math.max(left, Math.min(idleMs, LINGER_MS)));
+                return;
+            }
+            this.cache.clear();
+            this.cachedBytes = 0;
+            this.backend.idle?.();
+            Bun.gc(true);
+        }, delay);
+        this.idleTimer.unref();
     }
 
     /** What is being watched or listened to right now. */
@@ -286,6 +316,7 @@ export class ChunkStore {
 
         const cached = this.cache.get(key);
         if (cached) {
+            this.used = Date.now();
             this.cache.delete(key);
             this.cache.set(key, cached);
             this.traffic.fromCache += signal ? cached.length : 0;
@@ -369,6 +400,8 @@ export class ChunkStore {
 
     private store(key: string, data: Uint8Array): void {
         this.cache.set(key, data);
+        this.used = Date.now();
+        this.armIdle(this.options.idleMs ?? 0);
         this.cachedBytes += data.length;
         for (const [oldKey, old] of this.cache) {
             if (this.cachedBytes <= this.options.cacheBytes || oldKey === key) {

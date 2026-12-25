@@ -133,7 +133,7 @@ public class NativeController : ControllerBase
         return WithBridge(
             async config =>
             {
-                var entries = await _bridge.ListPathAsync(config, target, cancellationToken).ConfigureAwait(false);
+                var entries = await _bridge.ListPathAsync(config, target, false, cancellationToken).ConfigureAwait(false);
                 return new
                 {
                     path = target,

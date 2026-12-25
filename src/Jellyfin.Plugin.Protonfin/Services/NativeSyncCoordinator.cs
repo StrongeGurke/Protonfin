@@ -32,6 +32,33 @@ public sealed class NativeSyncCoordinator
     /// <summary>The next update removes what was held back.</summary>
     public void ConfirmRemovals() => _removeNow = true;
 
+    private UpdateState? _last;
+
+    /// <summary>For the regular update: does nothing while Proton Drive is followed and reports no change.</summary>
+    public async Task RunIfNeededAsync(IProgress<double>? progress, CancellationToken cancellationToken)
+    {
+        if (Plugin.Instance is { } plugin && plugin.Configuration.NativeEnabled && _bridge.IsRunning && _last is not null)
+        {
+            BridgeStatus? status = null;
+            try
+            {
+                status = await _bridge.StatusAsync(plugin.Configuration, cancellationToken).ConfigureAwait(false);
+            }
+            catch (Exception ex) when (ex is HttpRequestException || ex is InvalidOperationException)
+            {
+                // The update itself reports what is wrong.
+            }
+
+            if (status is { SignedIn: true } && UpdateState.IsCurrent(_last, plugin.Configuration, plugin.GetNativeRoot(), status.Changes, DateTime.UtcNow))
+            {
+                _logger.LogDebug("Protonfin: nothing changed in Proton Drive, no update needed");
+                return;
+            }
+        }
+
+        await RunAsync(progress, cancellationToken).ConfigureAwait(false);
+    }
+
     public async Task<SyncReport?> RunAsync(IProgress<double>? progress, CancellationToken cancellationToken)
     {
         var plugin = Plugin.Instance;
@@ -55,9 +82,12 @@ public sealed class NativeSyncCoordinator
             }
 
             var removeNow = _removeNow;
+            // Taken before listing: a change during the update makes the next one run.
+            var state = UpdateState.Of(config, plugin.GetNativeRoot(), status.Changes, DateTime.UtcNow);
             var sync = new NativeSync(config, new BridgeSource(_bridge, config), new ManifestStore(plugin.DataFolderPath), plugin.GetNativeRoot(), line => _logger.LogInformation("Protonfin: {Message}", line), removeNow);
             var report = await sync.RunAsync(progress, cancellationToken).ConfigureAwait(false);
             LastReport = report;
+            _last = !report.Cancelled && report.Failed == 0 && report.HeldBack == 0 ? state : null;
             if (!report.Cancelled && report.Failed == 0)
             {
                 _removeNow = false;

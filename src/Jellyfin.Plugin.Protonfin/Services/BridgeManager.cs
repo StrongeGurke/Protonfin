@@ -97,7 +97,7 @@ public sealed class BridgeManager : IDisposable
 
         var config = plugin.Configuration;
         var path = ResolvePath(config, plugin.DataFolderPath);
-        var signature = string.Join('|', path, Port(config), config.BridgeCredentialStore, config.NativeCacheMb, config.NativeReadAhead, config.NativeDiskCacheGb);
+        var signature = string.Join('|', path, Port(config), config.BridgeCredentialStore, config.NativeCacheMb, config.NativeReadAhead, config.NativeDiskCacheGb, config.NativeIdleMinutes);
 
         await _gate.WaitAsync(cancellationToken).ConfigureAwait(false);
         try
@@ -130,6 +130,7 @@ public sealed class BridgeManager : IDisposable
             info.Environment["PROTONFIN_PORT"] = Port(config).ToString(System.Globalization.CultureInfo.InvariantCulture);
             info.Environment["PROTONFIN_CACHE_MB"] = Math.Clamp(config.NativeCacheMb, 32, 4096).ToString(System.Globalization.CultureInfo.InvariantCulture);
             info.Environment["PROTONFIN_READ_AHEAD"] = Math.Clamp(config.NativeReadAhead, 0, 32).ToString(System.Globalization.CultureInfo.InvariantCulture);
+            info.Environment["PROTONFIN_IDLE_MINUTES"] = Math.Clamp(config.NativeIdleMinutes, 0, 1440).ToString(System.Globalization.CultureInfo.InvariantCulture);
             info.Environment["PROTONFIN_EXIT_ON_STDIN_CLOSE"] = "1";
             info.Environment["PROTONFIN_DISK_CACHE_DIR"] = _cacheDirectory;
             info.Environment["PROTONFIN_DISK_CACHE_MB"] = (Math.Clamp(config.NativeDiskCacheGb, 0, 1000) * 1024).ToString(System.Globalization.CultureInfo.InvariantCulture);
@@ -204,11 +205,12 @@ public sealed class BridgeManager : IDisposable
     public Task<JsonElement> LogoutAsync(PluginConfiguration config, CancellationToken cancellationToken)
         => SendAsync<JsonElement>(config, HttpMethod.Post, "/auth/logout", cancellationToken);
 
-    public Task<List<BridgeEntry>> ListPathAsync(PluginConfiguration config, string path, CancellationToken cancellationToken)
-        => ListAsync(config, "/list?path=" + Uri.EscapeDataString(path), cancellationToken);
+    /// <param name="follow">The library shows this folder: changes in it count from now on.</param>
+    public Task<List<BridgeEntry>> ListPathAsync(PluginConfiguration config, string path, bool follow, CancellationToken cancellationToken)
+        => ListAsync(config, "/list?path=" + Uri.EscapeDataString(path) + (follow ? "&follow" : string.Empty), cancellationToken);
 
     public Task<List<BridgeEntry>> ListIdAsync(PluginConfiguration config, string id, CancellationToken cancellationToken)
-        => ListAsync(config, "/list?id=" + Uri.EscapeDataString(id), cancellationToken);
+        => ListAsync(config, "/list?follow&id=" + Uri.EscapeDataString(id), cancellationToken);
 
     public Task<JsonElement> StatsAsync(PluginConfiguration config, CancellationToken cancellationToken)
         => SendAsync<JsonElement>(config, HttpMethod.Get, "/stats", cancellationToken);

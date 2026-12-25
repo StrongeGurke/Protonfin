@@ -46,6 +46,7 @@ export async function serve(createBackend: () => Promise<Backend>, version: stri
         readAhead: number('PROTONFIN_READ_AHEAD', 8, 0, 32),
         parallel: number('PROTONFIN_PARALLEL', 5, 1, 5),
         retries: 2,
+        idleMs: number('PROTONFIN_IDLE_MINUTES', 10, 0, 1440) * 60_000,
         disk,
     });
     console.log(`Protonfin bridge ${version} listening on ${server.hostname}:${server.port}`);

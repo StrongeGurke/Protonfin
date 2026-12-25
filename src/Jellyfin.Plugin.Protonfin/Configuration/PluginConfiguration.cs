@@ -72,6 +72,9 @@ public class PluginConfiguration : BasePluginConfiguration
 
     public int NativeReadAhead { get; set; } = 8;
 
+    /// <summary>The bridge gives its memory cache back after this many minutes without playback. 0 keeps it.</summary>
+    public int NativeIdleMinutes { get; set; } = 10;
+
     public bool PreloadNextEpisode { get; set; } = true;
 
     public int NativeDiskCacheGb { get; set; } = 5;
@@ -79,6 +82,12 @@ public class PluginConfiguration : BasePluginConfiguration
     public bool InstantStart { get; set; } = true;
 
     public bool AutoUpdate { get; set; } = true;
+
+    /// <summary>While changes are followed and there are none, the regular update only runs this often. 0: every time.</summary>
+    public int FullCheckHours { get; set; } = 6;
+
+    /// <summary>How many new files are inspected at the same time.</summary>
+    public int MediaInfoParallel { get; set; } = 2;
 
     public bool ProtectRemovals { get; set; } = true;
 

@@ -16,13 +16,13 @@ public class NativeSyncTask : IScheduledTask
 
     public string Key => "ProtonfinNativeSync";
 
-    public string Description => "Adds and removes streaming entries for the configured Proton Drive folders. Videos are not downloaded.";
+    public string Description => "Adds and removes streaming entries for the configured Proton Drive folders. Videos are not downloaded. Skipped while Proton Drive reports no changes, see the Protonfin settings.";
 
     public string Category => "Protonfin";
 
     public async Task ExecuteAsync(IProgress<double> progress, CancellationToken cancellationToken)
     {
-        await _coordinator.RunAsync(progress, cancellationToken).ConfigureAwait(false);
+        await _coordinator.RunIfNeededAsync(progress, cancellationToken).ConfigureAwait(false);
     }
 
     public IEnumerable<TaskTriggerInfo> GetDefaultTriggers()

@@ -25,7 +25,7 @@ public sealed class BridgeSource : INativeSource
     }
 
     public Task<List<BridgeEntry>> ListAsync(string? id, string path, CancellationToken cancellationToken)
-        => id is null ? _bridge.ListPathAsync(_config, path, cancellationToken) : _bridge.ListIdAsync(_config, id, cancellationToken);
+        => id is null ? _bridge.ListPathAsync(_config, path, true, cancellationToken) : _bridge.ListIdAsync(_config, id, cancellationToken);
 
     public string StreamUrl(string id, string name) => _bridge.StreamUrl(_config, id, name);
 

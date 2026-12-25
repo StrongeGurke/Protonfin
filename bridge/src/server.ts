@@ -153,7 +153,7 @@ export function startServer(backend: Backend, options: ServerOptions) {
                 if (!backend.signedIn()) {
                     return Response.json({ error: 'Not signed in to Proton' }, { status: 503 });
                 }
-                return Response.json(await backend.list(id ? { id } : { path: path! }));
+                return Response.json(await backend.list(id ? { id } : { path: path! }, url.searchParams.has('follow')));
             }
             case 'POST /cache/clear':
                 store.clear();

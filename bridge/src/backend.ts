@@ -35,8 +35,13 @@ export interface Backend {
     startLogin(): Promise<LoginState>;
     loginState(): LoginState;
     logout(): Promise<void>;
-    /** Lists a folder, addressed either by Drive path or by the id of a folder returned earlier. */
-    list(target: { path: string } | { id: string }): Promise<Entry[]>;
+    /**
+     * Lists a folder, addressed either by Drive path or by the id of a folder returned earlier. Changes
+     * are only counted in folders that were listed with `follow`, once there is one.
+     */
+    list(target: { path: string } | { id: string }, follow?: boolean): Promise<Entry[]>;
+    /** Nobody is watching: give back what is only kept to be faster. */
+    idle?(): void;
     stat(id: string): Promise<FileInfo>;
     read(id: string, offset: number, length: number): Promise<Uint8Array>;
     dispose(): Promise<void>;
