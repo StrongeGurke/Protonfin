@@ -2,6 +2,10 @@
 
 All notable changes to this project are documented here.
 
+## [1.3.1]
+
+- Fixed: on Android TV, pressing play did nothing: no picture and no error message. Players now get every file that needs no repackaging the same way as a file on the server.
+
 ## [1.3.0]
 
 Quieter when nobody is watching.
