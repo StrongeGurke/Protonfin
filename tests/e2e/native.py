@@ -221,8 +221,19 @@ def main():
                 return len(data) >= 4 and old and new and (old[0], new[0])
             old, new = wait_for(both, 240, 5, "old and new items")
             env.api.json("POST", f"/UserItems/{old['Id']}/UserData?userId={env.user_id}", {"Played": True, "IsFavorite": True, "PlayCount": 3})
+            def scanned():
+                tasks = env.api.json("GET", "/ScheduledTasks")
+                return all(t["State"] == "Idle" for t in tasks if t.get("Key") == "RefreshLibrary")
+            wait_for(scanned, 180, 3, "the end of the library scan")
             box = env.api.json("POST", f"/Collections?name=Box&ids={old['Id']}")
-            wait_for(lambda: env.api.json("GET", f"/Items?userId={env.user_id}&ParentId={box['Id']}")["Items"], 60, 2, "the collection")
+
+            def filled():
+                members = env.api.json("GET", f"/Items?userId={env.user_id}&ParentId={box['Id']}")["Items"]
+                if not members:
+                    # Jellyfin can lose the first entry while it is still setting up its collections.
+                    env.api.request("POST", f"/Collections/{box['Id']}/Items?ids={old['Id']}")
+                return members
+            wait_for(filled, 90, 5, "the collection")
             # Jellyfin still refreshes a new collection for a moment and would write the old list again.
             time.sleep(15)
             query = "/Protonfin/Native/Migrate?oldFolder=/remote/Movies&folder=Movies&apply="
