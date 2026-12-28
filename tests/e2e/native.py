@@ -286,12 +286,13 @@ def main():
                        "UserId": env.user_id, "EnableDirectPlay": True, "EnableDirectStream": True, "AutoOpenLiveStream": True}
             info = env.api.json("POST", f"/Items/{item['Id']}/PlaybackInfo", profile, timeout=120)
             source = info["MediaSources"][0]
-            assert source.get("SupportsDirectPlay") is False, "players must not open the local link themselves"
+            assert source.get("Protocol") == "File" and source.get("IsRemote") is False, "players must not open the local link themselves"
+            assert source.get("SupportsDirectPlay") is True, "Android TV cannot start a source without it"
             assert source.get("SupportsDirectStream") is True and not source.get("TranscodingUrl"), source.get("TranscodingUrl")
             streams = [s.get("Codec") for s in source.get("MediaStreams", [])]
             assert "h264" in streams and "subrip" in streams, f"probe found {streams}"
             return f"relayed by Jellyfin without transcoding, streams {streams}"
-        check("Playback info: probed, direct stream, no direct play", playback_info)
+        check("Playback info: probed, served by Jellyfin", playback_info)
 
         def whole_and_seek():
             details = []
