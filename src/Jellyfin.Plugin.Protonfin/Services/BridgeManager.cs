@@ -119,6 +119,9 @@ public sealed class BridgeManager : IDisposable
             };
             info.ArgumentList.Add("serve");
             ProcessEnvironment.Filter(info, config);
+            // The bridge is a private local service. Never let an inherited host environment
+            // variable expose its file-streaming endpoint on the LAN or public interfaces.
+            info.Environment["PROTONFIN_HOST"] = "127.0.0.1";
 
             var data = Path.Combine(plugin.DataFolderPath, "bridge-data");
             CreatePrivateDirectory(data);
