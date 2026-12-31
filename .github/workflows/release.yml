@@ -20,7 +20,16 @@ jobs:
       value: ${{ steps.version.outputs.value }}
       release: ${{ steps.version.outputs.release }}
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Only release what is on main
+        if: github.ref_type == 'tag'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          status=$(gh api "repos/$GITHUB_REPOSITORY/compare/main...$GITHUB_SHA" --jq .status)
+          [ "$status" = behind ] || [ "$status" = identical ] || { echo "::error::$GITHUB_REF_NAME is not on main"; exit 1; }
       - name: Is there a new version?
         id: version
         run: bash tools/release-version.sh >> "$GITHUB_OUTPUT"
@@ -39,14 +48,16 @@ jobs:
           - abi: "12"
             dotnet: "10.0.x"
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-dotnet@v6
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
         with:
           dotnet-version: ${{ matrix.dotnet }}
       - name: Unit tests
         if: matrix.abi == '12'
         run: dotnet test tests/Unit
-      - uses: actions/download-artifact@v8
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: dist-bridge
           path: bridge-dist
@@ -57,7 +68,7 @@ jobs:
           dotnet publish src/Jellyfin.Plugin.Protonfin -c Release -p:JellyfinAbi=${{ matrix.abi }} -p:PluginBaseVersion=${{ needs.version.outputs.value }} -p:BridgeSha256X64="$x64" -p:BridgeSha256Arm64="$arm64" -o publish
       - name: Package
         run: python3 tools/package.py build --abi "${{ matrix.abi }}" --publish-dir publish --version "${{ needs.version.outputs.value }}" --out dist --changelog "Release ${{ needs.version.outputs.value }}"
-      - uses: actions/upload-artifact@v7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: dist-${{ matrix.abi }}
           path: dist/*
@@ -68,15 +79,17 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
-      - uses: actions/checkout@v7
-      - uses: oven-sh/setup-bun@v2
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         with:
           bun-version: "1.4.5"
       - name: Test stream server
         run: cd bridge && bun test
       - name: Build bridge
         run: PROTONFIN_VERSION="${{ needs.version.outputs.value }}" OUT_DIR="$PWD/dist" bridge/build.sh bun-linux-x64-baseline bun-linux-arm64
-      - uses: actions/upload-artifact@v7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: dist-bridge
           path: dist/*
@@ -90,7 +103,9 @@ jobs:
       matrix:
         abi: ["10.11", "12"]
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
       - name: Native mode end to end
         run: python3 tests/e2e/native.py --abi "${{ matrix.abi }}"
 
@@ -105,15 +120,17 @@ jobs:
     env:
       VERSION: ${{ needs.version.outputs.value }}
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions/download-artifact@v8
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           path: dist
           pattern: dist-*
           merge-multiple: true
       - name: Create checksums
         run: cd dist && sha256sum *.zip protonfin-bridge-* > SHA256SUMS.txt
-      - uses: actions/attest-build-provenance@v4
+      - uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
         with:
           subject-path: |
             dist/*.zip
@@ -137,10 +154,10 @@ jobs:
     env:
       VERSION: ${{ needs.version.outputs.value }}
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: main
-      - uses: actions/download-artifact@v8
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           path: ${{ runner.temp }}/dist
           pattern: dist-*
